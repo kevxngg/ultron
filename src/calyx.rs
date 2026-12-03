@@ -632,28 +632,73 @@ pub enum TemplateShape {
     Linear,
 }
 
-/// Borst & Sakmann 1998 AP template: 116 mV from -80 mV, half-width 0.49 ms,
-/// maximal rate of rise 654 V/s, starting at `t0`. The exact shape is
-/// unknown; both shapes are preregistered assumptions.
-pub fn template_voltage(shape: TemplateShape, t: f64, t0: f64) -> f64 {
-    let (rest, amp, hw, slope) = (-0.080, 0.116, 0.49e-3, 654.0);
-    let rise = match shape {
-        TemplateShape::HalfCosine => std::f64::consts::PI * amp / (2.0 * slope),
-        TemplateShape::Linear => amp / slope,
-    };
-    let fall = 2.0 * hw - rise;
-    let s = t - t0;
-    let frac = if s <= 0.0 || s >= rise + fall {
-        0.0
-    } else if s < rise {
-        s / rise
-    } else {
-        1.0 - (s - rise) / fall
-    };
-    match shape {
-        TemplateShape::HalfCosine => rest + amp * 0.5 * (1.0 - (std::f64::consts::PI * frac).cos()),
-        TemplateShape::Linear => rest + amp * frac,
+/// Presynaptic AP template defined by measured summary statistics; the
+/// exact waveform is not published, so the shape is an assumption.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ApTemplate {
+    pub rest_v: f64,
+    pub amplitude_v: f64,
+    pub half_width_s: f64,
+    pub max_rise_v_s: f64,
+}
+
+impl ApTemplate {
+    /// Borst & Sakmann 1998 voltage-clamp command (rat P8-10, 23-24 deg C):
+    /// 116 mV from -80 mV, half-width 0.49 ms, maximal rise 654 V/s.
+    pub fn borst_sakmann_1998() -> Self {
+        Self {
+            rest_v: -0.080,
+            amplitude_v: 0.116,
+            half_width_s: 0.49e-3,
+            max_rise_v_s: 654.0,
+        }
     }
+    /// Taschenberger & von Gersdorff 2000 (rat P12-14, 21-23 deg C): 126 mV
+    /// from -80 mV, half-width 191 us, maximal rise 1108 V/s.
+    pub fn taschenberger_2000_p12_14() -> Self {
+        Self {
+            rest_v: -0.080,
+            amplitude_v: 0.126,
+            half_width_s: 191e-6,
+            max_rise_v_s: 1108.0,
+        }
+    }
+
+    pub fn rise_s(&self, shape: TemplateShape) -> f64 {
+        match shape {
+            TemplateShape::HalfCosine => {
+                std::f64::consts::PI * self.amplitude_v / (2.0 * self.max_rise_v_s)
+            }
+            TemplateShape::Linear => self.amplitude_v / self.max_rise_v_s,
+        }
+    }
+
+    /// Voltage at `t` for an AP starting at `t0`: rise to the peak, then a
+    /// fall whose duration gives the half-width (half-points at mid-rise and
+    /// mid-fall for both shapes).
+    pub fn voltage(&self, shape: TemplateShape, t: f64, t0: f64) -> f64 {
+        let rise = self.rise_s(shape);
+        let fall = 2.0 * self.half_width_s - rise;
+        let s = t - t0;
+        let frac = if s <= 0.0 || s >= rise + fall {
+            0.0
+        } else if s < rise {
+            s / rise
+        } else {
+            1.0 - (s - rise) / fall
+        };
+        match shape {
+            TemplateShape::HalfCosine => {
+                self.rest_v + self.amplitude_v * 0.5 * (1.0 - (std::f64::consts::PI * frac).cos())
+            }
+            TemplateShape::Linear => self.rest_v + self.amplitude_v * frac,
+        }
+    }
+}
+
+/// Borst & Sakmann 1998 AP template (study J), starting at `t0`.
+pub fn template_voltage(shape: TemplateShape, t: f64, t0: f64) -> f64 {
+    ApTemplate::borst_sakmann_1998().voltage(shape, t, t0)
 }
 
 /// Ca2+ current (A) during the imposed template (onset 1 ms, 4 ms total),
