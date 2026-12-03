@@ -24,8 +24,9 @@ EPSC evocada (0,623 ms, estudio I) es compatible en sentido débil con la medida
 (0,75 ± 0,09 ms). La fija sobre todo la asincronía de la liberación. La
 amplitud es unas 15 veces menor que la medida, por la baja probabilidad de
 liberación. El estudio H quedó `unverified` porque su control de paso con 200
-semillas no tenía potencia. Siguiente paso: plasticidad derivada del Ca2+, con
-una espiga y una liberación más fieles.
+semillas no tenía potencia. Siguiente paso: corregir, mecanismo por mecanismo,
+la espiga, la entrada de Ca2+, la liberación, los receptores y el Ca2+
+postsináptico ([plan](research/FIDELIDAD_SINAPTICA.md)) antes de la plasticidad.
 
 ## Estado de v0.26.0
 
@@ -176,11 +177,17 @@ apartado propio.
 3. Ampliar el acoplamiento de `coupled` con termodinámica, volumen y tampones,
    y conectar sus células al motor de circuitos. La conservación, positividad
    y convergencia de la primera versión ya se comprueban; HH fijo sigue como control.
-4. Calcio, receptores y liberación en nanodominio; **plasticidad derivada del
-   calcio** (Graupner-Brunel), no STDP de pares: a calcio extracelular
-   fisiológico los pares aislados no producen plasticidad en CA3–CA1
-   (Inglebert et al. 2020); las ráfagas o una frecuencia mayor la restauran. Conectarla al circuito especificando retardos y eventos simultáneos.
-   Ver [revisión](research/PLASTICIDAD_A_COGNICION.md).
+4. **Fidelidad sináptica antes de la plasticidad** (en curso tras v0.27), en
+   seis etapas con registro previo y validador propio cada una: espiga del
+   cáliz con conductancias medidas, nanodominio y sensor de Kochubey,
+   esquema AMPA original de Postlethwaite, NMDA de Erreger, espina de CA1 y
+   bioquímica CaM→CaMKII/PP1/CaN. La plasticidad debe emerger de esa
+   bioquímica, no de una regla impuesta: Graupner-Brunel queda solo como
+   comparación, porque sus parámetros son ajustados. Prueba reservada: a
+   calcio extracelular fisiológico los pares aislados no producen plasticidad
+   en CA3–CA1 (Inglebert et al. 2020). Ver
+   [diagnóstico y plan](research/FIDELIDAD_SINAPTICA.md) y
+   [revisión](research/PLASTICIDAD_A_COGNICION.md).
 5. Plasticidad corta, homeostasis, glía y compartimentos neuronales.
 6. Tareas de circuitos antes de nombrar las capacidades memoria o atención.
 7. En paralelo, sin depender de lo anterior: validadores de redes de reacción
