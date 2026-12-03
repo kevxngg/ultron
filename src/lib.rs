@@ -27,6 +27,7 @@ pub mod regeneration;
 pub mod screening;
 pub mod shuttle_enzymes;
 pub mod synapse;
+pub mod two_compartment;
 
 pub mod mdh2;
 

@@ -387,6 +387,30 @@ declarada porque Yang no lo midió.
 El esquema de Na⁺ es rígido en reposo: C2→C1 vale ≈ 2,3·10⁷ s⁻¹ a −80 mV, y un
 RK4 explícito necesita pasos muy por debajo de 0,1 µs.
 
+## Terminal de dos compartimentos (estudio K, etapa 1)
+
+`two_compartment` une dos compartimentos mediante R_ax = 4·R_a·(L/2)/(π·d²):
+- **heminodo H:** cilindro de 2,16 µm de diámetro con Na⁺ de Yang 2014,
+  INaP y Kv1;
+- **cáliz C:** 16,7 pF menos C_H, con Kv3 y Ca²⁺ de Borst y Sakmann 1998.
+
+**Compuertas de K⁺ (`KGate`).** Son de primer orden.
+- x∞ es la curva G(V) medida en célula entera de rata P13–15 (Nakamura y
+  Takahashi 2007). En el Kv3 se usa n∞ = B^(1/3), de modo que n³ es la
+  Boltzmann medida.
+- τ(V) toma la forma de Wang 1998 (ModelDB 3454), desplazada para que su
+  punto medio coincida con el de x∞. Se escala para reproducir la subida
+  10–90 % medida a 26 °C (0,5 ms a +40 mV en el Kv3; 2,0 ms a 0 mV en el Kv1).
+  La escala es exacta, porque la subida es proporcional a τ.
+- El paso a 22 °C usa un Q10, que es una hipótesis.
+
+**Densidades.** Salen de simular el propio protocolo de pinza: fijación ideal
+de C, heminodo libre, y se resta la respuesta pasiva como en P/N. Así, la
+resistencia axial limita la INa que puede llegar a la pipeta.
+
+**Fuga.** Hay una fuga específica por faradio, igual en H y en C, que da
+1/191 MΩ de conductancia de entrada vista desde C.
+
 ## Sensor de Kochubey (etapa 2 de fidelidad)
 
 `SensorParameters::kochubey_2009_p12_15` es el modelo de cinco sitios de
