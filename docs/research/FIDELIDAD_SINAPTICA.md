@@ -176,7 +176,14 @@ auditoría.
   medida (`not_supported`). La ICa con PA impuesto reproduce la publicada
   (`supported`). Las causas se diagnosticaron en U-2026-019. La etapa sigue
   abierta: el próximo estudio usará canales medidos en rata P13–15 en célula
-  entera y dos compartimentos.
+  entera y dos compartimentos (estudio K).
+- **Etapa 2, estudio L** ([resultados](../IMPOSED_AP_RELEASE.md)): con la forma
+  del PA medida impuesta y el sensor de Kochubey, la Pv es 0,025 frente a 0,19
+  (`not_supported`). El Ca²⁺ local equivalente es de 48 µM y 101 µs, frente a
+  35 µM y 320 µs (`not_supported`). El pico de Ca²⁺ ya basta; falta duración
+  (U-2026-020). La etapa sigue abierta: el siguiente registro probará una
+  población de distancias canal–sensor independiente antes de tocar la
+  cinética del canal.
 
 ## 3. Huecos de la literatura
 

@@ -31,6 +31,11 @@ Etapa 1 en curso: el estudio J (espiga con conductancias medidas) dio un PA
 3,8 veces más ancho que el medido, con las causas diagnosticadas
 ([CALYX_SPIKE.md](CALYX_SPIKE.md)). La ICa con PA impuesto sí coincide con la
 medida.
+Etapa 2 en curso: el estudio L impuso la forma del PA medida y el sensor de
+Kochubey. La Pv sigue baja (0,025 frente a 0,19), porque el Ca²⁺ en el sensor
+llega con pico suficiente (49 µM) pero dura unos 80 µs en lugar de ≈ 320 µs
+([IMPOSED_AP_RELEASE.md](IMPOSED_AP_RELEASE.md)). En paralelo se prepara el
+estudio K: espiga con dos compartimentos y canales de rata en célula entera.
 
 ## Estado de v0.26.0
 

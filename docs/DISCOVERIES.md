@@ -287,3 +287,30 @@ generar un PA ya se ve en su propia célula modelo (3500 nS de Kv3 en 6 pF,
 ajustados a mano). La discrepancia entre fuentes es conocida en sustancia; no
 es novedad. Consecuencia: la espiga generada no se usa en la etapa 2 hasta que
 un estudio nuevo la valide.
+
+### U-2026-020  Con un PA medido impuesto, el Ca²⁺ en el sensor tiene pico suficiente pero dura unas 4 veces menos de lo que exige la liberación medida
+Tipo: resultado negativo con diagnóstico parcial · Nivel: 2 · Versión: posterior a v0.27.0
+Qué se vio: estudio L, registrado (16269b1). Al terminal de v0.26/v0.27 se le
+impuso la forma del PA de rata P12–14 y se usó el sensor de Kochubey con su γ
+original. Resultados:
+- Pv de 0,025 frente a 0,19 ± 0,02 (`not_supported`);
+- Ca²⁺ local equivalente de 48 µM y 101 µs frente a 35 µM y 320 µs
+  (`not_supported`);
+- en el sensor, el Ca²⁺ medio llega a 49 µM con un semiancho de 79 µs.
+
+El resultado es estable con el paso (0,009 %) y lo reproduce un validador
+Python independiente con un error de 4·10⁻¹⁵, así que no es un error numérico.
+La forma lineal del PA alarga el transitorio a 131 µs y da una Pv de 0,031.
+
+Interpretación ([IMPOSED_AP_RELEASE.md](IMPOSED_AP_RELEASE.md)): el déficit
+de v0.27 se desplaza del pico a la duración. Hipótesis, sin comprobar:
+1. los 320 µs de Kochubey son una propiedad de la población (sitios con
+   distinto acoplamiento y asincronía), no de un único sitio a 15 nm;
+2. la desactivación del canal m² es demasiado rápida o le falta una cola;
+3. la plantilla simétrica subestima la repolarización.
+
+Antecedentes: que un sitio aislado en un nanodominio vea un Ca²⁺ más breve que
+el «Ca²⁺ efectivo» de un ajuste de población es esperable en sustancia (Meinrenken
+et al. 2002 ya modelaron una población de distancias). No es novedad.
+Consecuencia: el siguiente estudio de la etapa 2 probará la hipótesis 1 con
+una distribución de distancias independiente antes de tocar ninguna cinética.
