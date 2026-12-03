@@ -63,6 +63,15 @@ fn evaluate(name: &str, cfg: KConfig, dt: f64, out: &Path) -> Vec<(String, f64)>
     ];
     if !t.reachable {
         println!("{name:14} unreachable by the clamp");
+        for k in [
+            "g_l_s_per_f",
+            "threshold_a",
+            "amplitude_v",
+            "half_width_s",
+            "dvdt_max_v_s",
+        ] {
+            kv.push((k.into(), f64::NAN));
+        }
         return kv;
     }
     kv.extend([

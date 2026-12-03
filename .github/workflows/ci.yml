@@ -326,6 +326,26 @@ jobs:
             output/calyx_spike/*.csv
             output/calyx_spike/analysis.json
 
+  two-compartment-spike:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: cargo run --release --example two_compartment_spike -- output/two_compartment
+      - run: python reference/validate_two_compartment.py output/two_compartment --central-only
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: two-compartment-spike-evidence
+          retention-days: 7
+          path: |
+            output/two_compartment/*.csv
+            output/two_compartment/*.json
+
   imposed-ap-release:
     runs-on: ubuntu-latest
     timeout-minutes: 30
