@@ -27,6 +27,10 @@ liberación. El estudio H quedó `unverified` porque su control de paso con 200
 semillas no tenía potencia. Siguiente paso: corregir, mecanismo por mecanismo,
 la espiga, la entrada de Ca2+, la liberación, los receptores y el Ca2+
 postsináptico ([plan](research/FIDELIDAD_SINAPTICA.md)) antes de la plasticidad.
+Etapa 1 en curso: el estudio J (espiga con conductancias medidas) dio un PA
+3,8 veces más ancho que el medido, con las causas diagnosticadas
+([CALYX_SPIKE.md](CALYX_SPIKE.md)). La ICa con PA impuesto sí coincide con la
+medida.
 
 ## Estado de v0.26.0
 

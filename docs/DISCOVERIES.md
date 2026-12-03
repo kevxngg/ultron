@@ -264,3 +264,26 @@ medida directa. Kochubey lo calculó hacia atrás desde la liberación medida,
 con su propio sensor ya ajustado (texto de la Fig. 6C). Por tanto, la cifra de
 0,159 es consistencia interna, no una prueba, y los 35 µM solo son una diana
 para el Ca²⁺ en el sensor cuando se usa con ese mismo sensor.
+
+### U-2026-019  Un terminal hecho solo con cinéticas y corrientes medidas da un PA del cáliz 3,8 veces más ancho que el medido
+Tipo: resultado negativo con diagnóstico parcial · Nivel: 2 · Versión: posterior a v0.27.0
+Qué se vio: estudio J, registrado (d71f68e). Semiancho de 725 µs frente a
+191 ± 8 µs, amplitud de 102 frente a 126 mV y dV/dt de 526 frente a 1108 V/s
+(rata P12–14, temperatura ambiente). La ICa con PA impuesto sí reproduce la de
+Borst y Sakmann 1998. El resultado es determinista y estable con el paso; un
+validador Python independiente lo reproduce con diferencias de ≤ 10⁻⁷.
+
+Diagnóstico exploratorio ([CALYX_SPIKE.md](CALYX_SPIKE.md)):
+- el Kv3 de Yang 2014 activa ≥ 25 mV más despolarizado que el Kv3 de célula
+  entera de rata P13–15 (V½ −2,9 mV) y 2,3 veces más despacio;
+- la INa de célula entera usada para calibrar probablemente está subestimada.
+
+Corregir las tres cosas a la vez, a modo de atribución y no de ajuste, deja el
+semiancho en 312–334 µs, así que queda una parte estructural (un compartimento
+único, preparación y especie distintas).
+
+Antecedentes: que el esquema de Yang necesite conductancias muy grandes para
+generar un PA ya se ve en su propia célula modelo (3500 nS de Kv3 en 6 pF,
+ajustados a mano). La discrepancia entre fuentes es conocida en sustancia; no
+es novedad. Consecuencia: la espiga generada no se usa en la etapa 2 hasta que
+un estudio nuevo la valide.

@@ -169,6 +169,15 @@ auditoría.
      y [CaN] en la espina, tráfico de AMPAR) quedan como incógnitas explícitas
      y no como reglas impuestas.
 
+## 2b. Estado de las etapas
+
+- **Etapa 1, estudio J** ([resultados](../CALYX_SPIKE.md)): la espiga generada
+  solo con cinéticas y corrientes medidas sale 3,8 veces más ancha que la
+  medida (`not_supported`). La ICa con PA impuesto reproduce la publicada
+  (`supported`). Las causas se diagnosticaron en U-2026-019. La etapa sigue
+  abierta: el próximo estudio usará canales medidos en rata P13–15 en célula
+  entera y dos compartimentos.
+
 ## 3. Huecos de la literatura
 
 - Ca2+ postsináptico de la célula principal del MNTB.
