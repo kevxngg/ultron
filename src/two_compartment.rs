@@ -518,9 +518,103 @@ impl TwoCompartment {
         out
     }
 
+    /// Voltage-clamp recording at C through a residual series resistance
+    /// (study N, docs/science-superpowers/preregistrations/v0.28-series-resistance.md).
+    /// Steady state at the holding command, then a step to `step_v`.
+    /// Returns the injected (amplifier) current, outward ionic current
+    /// positive, at every step (n + 1 samples). `rs_ohm` = 0 is the ideal
+    /// clamp of study K (V_C fixed). With `filter_tau_s` the record is the
+    /// output of a first-order low-pass integrated with the same RK4.
+    pub fn clamp_record(
+        &self,
+        hold_v: f64,
+        step_v: f64,
+        duration_s: f64,
+        dt_s: f64,
+        rs_ohm: f64,
+        filter_tau_s: Option<f64>,
+    ) -> Vec<f64> {
+        let ideal = rs_ohm == 0.0;
+        let vc0 = if ideal {
+            hold_v
+        } else {
+            // (hold - V_C)/Rs equals the net steady current leaving C.
+            let g = |vc: f64| {
+                (hold_v - vc) / rs_ohm
+                    - (self.ion_c_steady_a(vc) - (self.steady_vh(vc) - vc) / self.r_ax_ohm)
+            };
+            let (mut lo, mut hi) = (hold_v - 0.05, hold_v + 0.05);
+            let glo = g(lo);
+            for _ in 0..200 {
+                let mid = 0.5 * (lo + hi);
+                if (g(mid) > 0.0) == (glo > 0.0) {
+                    lo = mid;
+                } else {
+                    hi = mid;
+                }
+                if hi - lo < 1e-13 {
+                    break;
+                }
+            }
+            0.5 * (lo + hi)
+        };
+        let mut y = self.state_at(self.steady_vh(vc0), vc0);
+        let injected = |y: &[f64; TWO_STATES], cmd: f64| -> f64 {
+            if ideal {
+                let c = self.currents(y);
+                c.kv3 + c.ca + c.leak_c - self.i_hold_c_a - c.axial
+            } else {
+                (cmd - y[1]) / rs_ohm
+            }
+        };
+        let mut f = injected(&y, hold_v);
+        if ideal {
+            y[1] = step_v;
+        }
+        let deriv = |y: &[f64; TWO_STATES], f: f64| -> ([f64; TWO_STATES], f64) {
+            let mut d = self.derivatives(y, 0.0, true);
+            let ip = injected(y, step_v);
+            if !ideal {
+                let c = self.currents(y);
+                d[1] = (ip + self.i_hold_c_a + c.axial - c.kv3 - c.ca - c.leak_c) / self.c_c_f;
+            }
+            let df = filter_tau_s.map_or(0.0, |tau| (ip - f) / tau);
+            (d, df)
+        };
+        let add = |y: &[f64; TWO_STATES], k: &[f64; TWO_STATES], h: f64| {
+            let mut o = *y;
+            for i in 0..TWO_STATES {
+                o[i] += h * k[i];
+            }
+            o
+        };
+        let n = (duration_s / dt_s).round() as usize;
+        let mut out = Vec::with_capacity(n + 1);
+        for k in 0..=n {
+            out.push(if filter_tau_s.is_some() {
+                f
+            } else {
+                injected(&y, step_v)
+            });
+            if k == n {
+                break;
+            }
+            let h = dt_s;
+            let (k1, f1) = deriv(&y, f);
+            let (k2, f2) = deriv(&add(&y, &k1, 0.5 * h), f + 0.5 * h * f1);
+            let (k3, f3) = deriv(&add(&y, &k2, 0.5 * h), f + 0.5 * h * f2);
+            let (k4, f4) = deriv(&add(&y, &k3, h), f + h * f3);
+            for i in 0..TWO_STATES {
+                y[i] += h / 6.0 * (k1[i] + 2.0 * k2[i] + 2.0 * k3[i] + k4[i]);
+            }
+            f += h / 6.0 * (f1 + 2.0 * f2 + 2.0 * f3 + f4);
+        }
+        out
+    }
+
     /// Copy for a clamp calibration: no leak, no holding current, every
     /// listed density zero, K+ kinetics at 26 deg C.
-    fn calibration_copy(&self, ions: IonConditions) -> Self {
+    pub fn calibration_copy(&self, ions: IonConditions) -> Self {
         let mut c = self.clone();
         c.ions = ions;
         c.g_l_s_per_f = 0.0;
@@ -531,7 +625,7 @@ impl TwoCompartment {
         c
     }
 
-    fn k_clamp_ions() -> IonConditions {
+    pub fn k_clamp_ions() -> IonConditions {
         let d = StepDatum::nakamura_takahashi_2007(0.0);
         IonConditions {
             k_in: d.c_in,
@@ -738,7 +832,7 @@ impl TwoCompartment {
 
 /// Bisection in log space of an increasing `f` for `f(x) = target` on
 /// [lo, hi], to a relative width of 1e-8. None if `f(hi) < target`.
-fn geometric_bisection(lo: f64, hi: f64, target: f64, f: impl Fn(f64) -> f64) -> Option<f64> {
+pub fn geometric_bisection(lo: f64, hi: f64, target: f64, f: impl Fn(f64) -> f64) -> Option<f64> {
     if f(hi) < target {
         return None;
     }

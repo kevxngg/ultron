@@ -27,6 +27,7 @@ pub mod redox_shuttles;
 pub mod regeneration;
 pub mod release_population;
 pub mod screening;
+pub mod series_resistance;
 pub mod shuttle_enzymes;
 pub mod synapse;
 pub mod two_compartment;
