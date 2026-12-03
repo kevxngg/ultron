@@ -228,3 +228,34 @@ registrada. Antecedentes: el modelo de receptores procede de la misma fuente,
 y la τ evocada la fija sobre todo la asincronía de la liberación (τ cuántica
 0,47 ms), que depende de una espiga HH no medida. No es novedad. Limitación: la
 amplitud es unas 15 veces menor que la medida.
+
+### U-2026-018  La tasa de fusión de la tabla S2 de Nakamura es 10 veces menor que la original; U-2026-014 se apoyó en ella
+Tipo: error documental en una fuente secundaria · Nivel: 2 · Versión: posterior a v0.27.0
+Qué se vio: la tabla S2 de Nakamura et al. 2015 cita a Kochubey et al. 2009 para
+el sensor y da una fusión de 0,696 ms⁻¹. El original da γ = 6960 s⁻¹
+(6,96 ms⁻¹) para los dos grupos de edad (pie de la Fig. 6, leído en el texto
+completo). No sabemos qué valor usó su simulación: puede ser solo una errata
+de la tabla. Prueba independiente, exploratoria y sin registro previo
+(`reference/explore_sensor_gamma.py`, RK4 con error de paso de 10⁻¹⁴): los
+tres sensores reciben el mismo Ca²⁺ local, un pulso gaussiano (forma
+supuesta) con el pico y el semiancho medidos por Kochubey (35,1 µM, 320 µs).
+Probabilidad de fusión:
+
+| Sensor | Probabilidad de fusión |
+|---|---|
+| Lou 2005 | 0,115 |
+| Kochubey con γ original | 0,159 |
+| Kochubey con la cifra impresa | 0,104 |
+
+Interpretación:
+- La conclusión de U-2026-014 («el sensor de Kochubey no aumenta la
+  liberación») se explica por la cifra impresa. Con el valor original aumenta
+  la liberación un 38 % para el mismo Ca²⁺.
+- Ningún sensor explica el hueco de v0.27 (0,02–0,03 frente a 0,19 medido). Con
+  el Ca²⁺ medido en el sensor, incluso el de Lou da 0,12. El déficit está sobre
+  todo en el Ca²⁺ que llega al sensor, no en el sensor.
+
+Antecedentes: que el sensor de Kochubey reproduzca una liberación cercana a la
+medida con su propio Ca²⁺ es casi circular, porque se ajustó a esas medidas.
+No es novedad. Consecuencia: la etapa 2 usará γ = 6960 s⁻¹ y medirá el Ca²⁺ en
+el sensor frente a 35 µM como prueba intermedia registrada.
