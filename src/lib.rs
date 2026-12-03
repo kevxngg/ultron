@@ -24,6 +24,7 @@ pub mod pump_thermodynamics;
 pub mod quantum;
 pub mod redox_shuttles;
 pub mod regeneration;
+pub mod release_population;
 pub mod screening;
 pub mod shuttle_enzymes;
 pub mod synapse;
