@@ -314,3 +314,41 @@ el «Ca²⁺ efectivo» de un ajuste de población es esperable en sustancia (Me
 et al. 2002 ya modelaron una población de distancias). No es novedad.
 Consecuencia: el siguiente estudio de la etapa 2 probará la hipótesis 1 con
 una distribución de distancias independiente antes de tocar ninguna cinética.
+
+### U-2026-021  Con dos compartimentos y K⁺ de rata en célula entera, el PA del cáliz sale igual de ancho que con un compartimento
+Tipo: resultado negativo con diagnóstico parcial · Nivel: 2 · Versión: posterior a v0.27.0
+Qué se vio: estudio K, registrado (1e54c73). El modelo separa heminodo (Na⁺,
+INaP, Kv1) y cáliz (Kv3, Ca²⁺). Las curvas de activación de K⁺ son las de
+rata P13–15, y las densidades salen de simular la propia pinza.
+
+| Medida | Modelo | Medida | Decisión |
+|---|---|---|---|
+| Semiancho | 719 µs | 191 µs | `not_supported` |
+| Amplitud | 91 mV | 126 mV | `not_supported` |
+| dV/dt máxima | 661 V/s | 1108 V/s | `same_order` |
+
+Ninguna de las 8 geometrías alcanzables entra en la ventana. El estudio J
+dio 725 µs con otra estructura y otras cinéticas. El paso mitad cambia
+≤ 3·10⁻⁹ y el validador Python independiente coincide, así que no es un
+error numérico.
+
+Diagnóstico exploratorio ([TWO_COMPARTMENT_SPIKE.md](TWO_COMPARTMENT_SPIKE.md)):
+- **Kv3:** escalado a la subida de 0,5 ms medida en célula entera, tiene
+  τ(+10 mV, 22 °C) = 0,78 ms y apenas se activa durante el PA.
+- **Na⁺:** la densidad que da 12,2 nA en la pipeta lleva el heminodo solo a
+  +17 mV.
+
+Corregir ambos a la vez (τ/4 y Na⁺ ×4), como atribución, deja 334 µs.
+
+Además, el brazo con la INa de Berret (4,2 nA) da un «PA» más rápido que es
+un artefacto: el pulso de 19 nA forma la espiga. La dV/dt depende mucho del
+protocolo de estímulo (624–1064 V/s).
+
+Antecedentes: que las cinéticas y corrientes de célula entera de terminales
+grandes estén limitadas por la resistencia en serie y la mala fijación
+espacial ya lo advierten sus autores (Leão 2005; Nakamura y Takahashi 2007).
+No es novedad. Lo nuevo aquí es mostrar que dos modelos con estructura
+distinta coinciden en el mismo semiancho cuando heredan esos datos.
+Consecuencia: el siguiente estudio de la etapa 1 deberá modelar la
+resistencia en serie de los registros de calibración. Mientras tanto, la
+etapa 2 sigue con el PA impuesto.

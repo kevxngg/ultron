@@ -36,6 +36,9 @@ Kochubey. La Pv sigue baja (0,025 frente a 0,19), porque el Ca²⁺ en el sensor
 llega con pico suficiente (49 µM) pero dura unos 80 µs en lugar de ≈ 320 µs
 ([IMPOSED_AP_RELEASE.md](IMPOSED_AP_RELEASE.md)). En paralelo se prepara el
 estudio K: espiga con dos compartimentos y canales de rata en célula entera.
+Su resultado: 719 µs, igual que con un compartimento, porque las cinéticas y
+corrientes de célula entera arrastran errores de pinza
+([TWO_COMPARTMENT_SPIKE.md](TWO_COMPARTMENT_SPIKE.md)).
 
 ## Estado de v0.26.0
 

@@ -177,6 +177,12 @@ auditoría.
   (`supported`). Las causas se diagnosticaron en U-2026-019. La etapa sigue
   abierta: el próximo estudio usará canales medidos en rata P13–15 en célula
   entera y dos compartimentos (estudio K).
+- **Etapa 1, estudio K** ([resultados](../TWO_COMPARTMENT_SPIKE.md)): con
+  heminodo y cáliz separados, K⁺ de rata en célula entera y densidades
+  derivadas de la pinza simulada, el semiancho es de 719 µs (`not_supported`),
+  igual que en J. Los datos de célula entera heredan errores de pinza
+  (U-2026-021). Siguiente registro: modelar la resistencia en serie de las
+  calibraciones.
 - **Etapa 2, estudio L** ([resultados](../IMPOSED_AP_RELEASE.md)): con la forma
   del PA medida impuesta y el sensor de Kochubey, la Pv es 0,025 frente a 0,19
   (`not_supported`). El Ca²⁺ local equivalente es de 48 µM y 101 µs, frente a
