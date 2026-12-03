@@ -102,3 +102,89 @@ fn temperature_scaling_is_explicit() {
     let b = warm.steady_state(-0.03);
     assert!(a.iter().zip(&b).all(|(x, y)| (x - y).abs() < 1e-14));
 }
+
+use neurogenesis_atomic_core::calyx::{
+    ghk_monovalent_a, inward_pulse, template_voltage, width_at_half, CalyxTerminal, StepDatum,
+    TemplateShape, RESTING_CONDUCTANCE_KIM_2010_S,
+};
+
+#[test]
+fn ghk_reverses_at_nernst_and_is_continuous_at_zero() {
+    let t = 295.15;
+    let f_rt = 96485.33212 / (8.314462618 * t);
+    let e_k = (2.5f64 / 150.0).ln() / f_rt;
+    let at_e = ghk_monovalent_a(1e-12, e_k, 150.0, 2.5, t);
+    let above = ghk_monovalent_a(1e-12, e_k + 0.01, 150.0, 2.5, t);
+    assert!(above > 0.0);
+    assert!(at_e.abs() < 1e-6 * above, "{at_e} vs {above}");
+    let a = ghk_monovalent_a(1e-12, 1e-9, 150.0, 2.5, t);
+    let b = ghk_monovalent_a(1e-12, 2e-7, 150.0, 2.5, t);
+    assert!((a - b).abs() / a.abs() < 1e-3);
+    // Inward Na+ current at -30 mV with high external Na+.
+    assert!(ghk_monovalent_a(1e-12, -0.03, 10.0, 153.25, t) < 0.0);
+}
+
+#[test]
+fn calibration_reproduces_its_own_datum() {
+    let kv3 = kv3_yang_2014();
+    let d = StepDatum::nakamura_takahashi_2007(13.6e-9);
+    let p = d.permeability(&kv3, 1e-7);
+    let mut x = kv3.steady_state(-0.080);
+    for _ in 0..100_000 {
+        kv3.step_rk4(&mut x, 0.047, 1e-7);
+    }
+    let i = p * kv3.open(&x) * ghk_monovalent_a(1.0, 0.047, 32.5, 2.5, 299.15);
+    assert!((i - 13.6e-9).abs() < 1e-15, "{i}");
+}
+
+#[test]
+fn leak_makes_rest_a_fixed_point_with_the_measured_conductance() {
+    let t = CalyxTerminal::study_j(16.7e-12, -0.080, 1.0);
+    let h = 1e-4;
+    let total = |v: f64| {
+        let leak = if t.g_leak_s > 0.0 {
+            t.g_leak_s * (v - t.e_leak_v)
+        } else {
+            0.0
+        };
+        t.channel_current_steady_a(v) + leak - t.i_hold_a
+    };
+    assert!(total(-0.080).abs() < 1e-15);
+    let g = (total(-0.080 + h) - total(-0.080 - h)) / (2.0 * h);
+    if t.g_leak_s > 0.0 {
+        assert!((g - RESTING_CONDUCTANCE_KIM_2010_S).abs() < 1e-3 * RESTING_CONDUCTANCE_KIM_2010_S);
+    }
+    // At rest with no stimulus the state does not drift.
+    let tr = t.run(0.0, 1e-3, 1e-4, 1e-4, 1e-8);
+    assert!((tr.v.last().unwrap() + 0.080).abs() < 1e-9);
+}
+
+#[test]
+fn template_has_the_preregistered_shape() {
+    for shape in [TemplateShape::HalfCosine, TemplateShape::Linear] {
+        let dt = 1e-8;
+        let v: Vec<f64> = (0..300_000)
+            .map(|k| template_voltage(shape, k as f64 * dt, 1e-3))
+            .collect();
+        let peak = (0..v.len()).max_by(|&a, &b| v[a].total_cmp(&v[b])).unwrap();
+        assert!((v[peak] - 0.036).abs() < 1e-6);
+        let hw = width_at_half(&v, -0.080, peak, dt).unwrap();
+        assert!((hw - 0.49e-3).abs() < 2e-8, "{hw}");
+        let slope = v.windows(2).map(|w| (w[1] - w[0]) / dt).fold(0.0, f64::max);
+        assert!((slope - 654.0).abs() < 0.5, "{slope}");
+    }
+}
+
+#[test]
+fn inward_pulse_measures_a_known_gaussian() {
+    let dt = 1e-7;
+    let sigma = 2e-4;
+    let i: Vec<f64> = (0..20_000)
+        .map(|k| -1e-9 * (-0.5 * ((k as f64 * dt - 1e-3) / sigma).powi(2)).exp())
+        .collect();
+    let p = inward_pulse(&i, dt).unwrap();
+    assert!((p.peak_a + 1e-9).abs() < 1e-15);
+    assert!((p.fwhm_s - 2.0 * (2.0f64 * 2f64.ln()).sqrt() * sigma).abs() < 1e-8);
+    assert!((p.charge_c - 1e-9 * sigma * (2.0 * std::f64::consts::PI).sqrt()).abs() < 1e-16);
+    assert!(inward_pulse(&[0.0, 1.0], dt).is_none());
+}

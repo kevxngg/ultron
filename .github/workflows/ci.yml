@@ -306,6 +306,26 @@ jobs:
             output/postsynaptic/*.csv
             output/postsynaptic/analysis.json
 
+  calyx-spike:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: cargo run --release --example calyx_spike -- output/calyx_spike
+      - run: python reference/validate_calyx_spike.py output/calyx_spike
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: calyx-spike-evidence
+          retention-days: 7
+          path: |
+            output/calyx_spike/*.csv
+            output/calyx_spike/analysis.json
+
   postsynaptic-replication:
     runs-on: ubuntu-latest
     timeout-minutes: 90
