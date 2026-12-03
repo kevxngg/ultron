@@ -259,3 +259,8 @@ Antecedentes: que el sensor de Kochubey reproduzca una liberación cercana a la
 medida con su propio Ca²⁺ es casi circular, porque se ajustó a esas medidas.
 No es novedad. Consecuencia: la etapa 2 usará γ = 6960 s⁻¹ y medirá el Ca²⁺ en
 el sensor frente a 35 µM como prueba intermedia registrada.
+Precisión añadida el mismo día: el Ca²⁺ «local» de 35,1 µM y 320 µs no es una
+medida directa. Kochubey lo calculó hacia atrás desde la liberación medida,
+con su propio sensor ya ajustado (texto de la Fig. 6C). Por tanto, la cifra de
+0,159 es consistencia interna, no una prueba, y los 35 µM solo son una diana
+para el Ca²⁺ en el sensor cuando se usa con ese mismo sensor.

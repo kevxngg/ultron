@@ -43,8 +43,19 @@ nuestra. «TC» indica texto completo leído; «Res», solo el resumen.
   320 ± 23 µs, a 21–24 °C (Kochubey et al. 2009, J Physiol, PMC2718258,
   Fig. 5–6, TC).
 
-Las dos medidas sirven de pruebas intermedias e independientes, antes de
-mirar la liberación.
+El Ca2+ local de Kochubey no es una medida directa: se calculó hacia atrás
+desde la liberación medida con su sensor ajustado (Fig. 6C). Es una diana solo
+si se usa con ese mismo sensor. La ICa de Sierksma y Borst sí es una medida
+intermedia independiente de la liberación.
+
+**Diagnóstico cuantitativo de v0.27** (campo medio, publicado): el sensor ve
+un pico de 16 µM con un semiancho de 210 µs. Con un pulso gaussiano de esa
+forma, la probabilidad de fusión es de 0,003 con el sensor de Lou y de 0,003
+con el de Kochubey. Con el pico de 35 µM y el semiancho de 210 µs pasa a
+0,04–0,05. Con 16 µM y 320 µs, a 0,011. La falta de liberación viene sobre todo
+del pico de Ca2+ en el sensor y, en segundo lugar, de su duración, que fija la
+espiga (`reference/explore_sensor_gamma.py`; U-2026-018). Por eso la espiga va
+primero.
 
 ### 1.3 Liberación vesicular
 
