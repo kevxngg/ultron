@@ -1,6 +1,7 @@
 pub mod activity;
 pub mod atom;
 pub mod bioenergetics;
+pub mod calyx;
 pub mod catalog;
 pub mod chemistry;
 pub mod circuit;

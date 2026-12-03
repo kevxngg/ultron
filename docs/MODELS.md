@@ -369,3 +369,21 @@ los incrementos de liberación por paso; `decay_tau_80_20` ajusta una
 exponencial entre el 80 % y el 20 % del pico; `CalciumShell` es una capa
 submembrana con parámetros de hipótesis. La temperatura de trabajo es explícita
 (`POSTSYNAPTIC_TEMPERATURE_K`, 25 °C) y no hereda la del HH de calamar.
+
+## Canales del terminal del cáliz (etapa 1 de fidelidad, en curso)
+
+`calyx` contiene los esquemas de Markov ajustados por Yang et al. 2014 a
+corrientes de parches del cáliz de ratón (P16–19, ~22 °C):
+- Na⁺ de cinco estados, C1–C2–C3–O–I (figura suplementaria 6);
+- Kv3 y Kv1 de seis estados, C0…C4–O (tabla 1).
+
+Las tasas son a·e^(bV) en unidades SI. La tabla 1 de Sierksma y Borst 2021
+intercambia las etiquetas de las tasas O→I e I→O del Na⁺; usamos la
+asignación de Yang y del código de esos autores. Todas las cadenas carecen
+de ciclos, así que el estado estacionario sale del balance detallado.
+`at_celsius` escala todas las tasas con un Q10, que es una hipótesis
+declarada porque Yang no lo midió.
+
+El esquema de Na⁺ es rígido en reposo: C2→C1 vale ≈ 2,3·10⁷ s⁻¹ a −80 mV, y un
+RK4 explícito necesita pasos muy por debajo de 0,1 µs.
+
