@@ -387,3 +387,14 @@ declarada porque Yang no lo midió.
 El esquema de Na⁺ es rígido en reposo: C2→C1 vale ≈ 2,3·10⁷ s⁻¹ a −80 mV, y un
 RK4 explícito necesita pasos muy por debajo de 0,1 µs.
 
+## Sensor de Kochubey (etapa 2 de fidelidad)
+
+`SensorParameters::kochubey_2009_p12_15` es el modelo de cinco sitios de
+Kochubey et al. 2009 para P12–15: kon = 1,15·10⁸ M⁻¹s⁻¹, koff = 7900 s⁻¹,
+b = 0,26 y fusión γ = 6960 s⁻¹ solo desde el estado con los cinco sitios
+ocupados.
+
+El campo `fusion_full_s` añade esa fusión al esquema alostérico; para el
+sensor de Lou vale 0, así que los estudios anteriores no cambian. Es el valor
+original de γ, no el de la tabla S2 de Nakamura (U-2026-018).
+

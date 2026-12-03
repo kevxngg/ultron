@@ -1,6 +1,6 @@
 use neurogenesis_atomic_core::presynaptic::{
     calcium_gate_rates, ghk_single_channel_a, nanodomain_space_constant_m, MobileBuffer,
-    PresynapticTerminal, TerminalParameters, FARADAY,
+    PresynapticTerminal, SensorParameters, TerminalParameters, FARADAY,
 };
 
 fn close(a: f64, b: f64, rel: f64) -> bool {
@@ -116,4 +116,26 @@ fn clamped_residual_stays_at_rest_and_bad_input_is_rejected() {
     let mut bad = TerminalParameters::reference(2.0);
     bad.coupling_distance_m = 0.0;
     assert!(PresynapticTerminal::new(bad, -0.065).is_err());
+}
+
+#[test]
+fn kochubey_sensor_fuses_only_when_fully_bound() {
+    let k = SensorParameters::kochubey_2009_p12_15();
+    assert_eq!((k.kon_m3_mol_s, k.koff_s, k.b), (1.15e5, 7900.0, 0.26));
+    for i in 0..5 {
+        assert_eq!(k.fusion_rate_s(i), 0.0);
+    }
+    assert_eq!(k.fusion_rate_s(5), 6960.0);
+    // Lou 2005 is unchanged by the new field.
+    let lou = SensorParameters::default();
+    assert_eq!(lou.fusion_full_s, 0.0);
+    assert!((lou.fusion_rate_s(5) - 2e-4 * 31.3f64.powi(5)).abs() < 1e-9);
+    // A terminal accepts it and stays at rest without Ca2+ entry.
+    let mut p = TerminalParameters::calyx_p14_corrected(2.0, 1, 1e-19);
+    p.sensor = k;
+    let mut t = PresynapticTerminal::new(p, -0.080).unwrap();
+    for _ in 0..1000 {
+        t.step(1e-6, -0.080, -0.080).unwrap();
+    }
+    assert!(t.report().released_sites < 1e-6);
 }
