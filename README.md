@@ -23,6 +23,17 @@ de construir encima. El motor está escrito en Rust;
 validadores en Python sin dependencias vuelven a leer los datos que produce y
 recalculan balances de masa, carga, ATP y energía.
 
+
+## Observatorio multiescala
+
+[![Animación cian del Observatorio de Ultron. Abrir visor interactivo.](docs/observatorio/ultron-cian.gif)](https://kevxngg.github.io/ultron/)
+
+Explora el átomo de oxígeno, la molécula de agua, una neurona y una
+sinapsis en el [visor interactivo](https://kevxngg.github.io/ultron/).
+Arrastra para girar, pausa la animación o recorre los datos verificados
+de calcio y liberación del estudio M. El visor identifica por separado
+los esquemas educativos y las curvas de la simulación.
+
 ## Dónde está el programa
 
 El camino se divide en 47 apartados agrupados en siete etapas, más una fila
