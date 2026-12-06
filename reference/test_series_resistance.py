@@ -183,3 +183,18 @@ class SummaryReader(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+class MatchedKv1Control(unittest.TestCase):
+    def test_preserves_both_registered_limits(self):
+        key = 'matched_kv1_half_width_s'
+        k = s.K_REF_HALF_WIDTH
+
+        def status(rust_width, python_width):
+            rust = {'ideal': {key: rust_width}}
+            python = {'arms': {'ideal': {key: python_width}}}
+            return s.matched_kv1_control(rust, python)['status']
+
+        self.assertEqual(status(k * 1.005, k * 1.005), 'verified')
+        self.assertEqual(status(k * 1.0164, k * 1.0164), 'unverified')
+        self.assertEqual(status(k, k * 1.002), 'unverified')
+        self.assertEqual(status(float('nan'), k), 'not_evaluable')
