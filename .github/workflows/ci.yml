@@ -388,3 +388,37 @@ jobs:
           path: |
             output/replication/*.csv
             output/replication/analysis.json
+
+  spatial-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: cargo run --release --example spatial_release -- output/spatial_release 2000 4
+      - run: python reference/validate_spatial_release.py output/spatial_release --workers 4
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: spatial-release-evidence
+          path: output/spatial_release/
+
+  series-resistance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: cargo run --release --example series_resistance -- output/series_resistance
+      - run: python reference/validate_series_resistance.py output/series_resistance --arms all --step-check --jobs 4
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: series-resistance-evidence
+          path: output/series_resistance/
