@@ -665,7 +665,12 @@ def nm_lockstep(f, x0s, cols, steps, max_iter=1000, xtol=1e-7, ftol=1e-12):
             pts[r] = [pts[r][i] for i in order]
             vals[r] = [vals[r][i] for i in order]
             size = max(max(abs(p[j] - pts[r][0][j]) for j in range(n)) for p in pts[r][1:])
-            if size < xtol and abs(vals[r][-1] - vals[r][0]) <= ftol * max(abs(vals[r][0]), 1e-300):
+            best_cost = abs(vals[r][0])
+            # The normalized residuals subtract two nearly equal signals.
+            # At low SSE, their floating-point noise scales with sqrt(SSE).
+            roundoff = 32 * math.ulp(1.0) * math.sqrt(best_cost)
+            cost_tol = max(ftol * best_cost, roundoff)
+            if size < xtol and abs(vals[r][-1] - vals[r][0]) <= cost_tol:
                 done[r] = True
                 iters[r] = it + 1
             else:
