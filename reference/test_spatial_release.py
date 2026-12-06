@@ -25,8 +25,8 @@ class HexLattice(unittest.TestCase):
     def test_first_shells_and_tie_order(self):
         pts = m.hex_layout(7)
         # centre + first shell, centroid is the origin
-        self.assertAlmostEqual(sum(x for x, _ in pts), 0.0, delta=1e-24)
-        self.assertAlmostEqual(sum(y for _, y in pts), 0.0, delta=1e-24)
+        self.assertAlmostEqual(math.fsum(x for x, _ in pts), 0.0, delta=1e-24)
+        self.assertAlmostEqual(math.fsum(y for _, y in pts), 0.0, delta=1e-24)
         self.assertEqual(pts[0], (0.0, 0.0))
         angles = [math.atan2(y, x) for x, y in pts[1:]]
         self.assertEqual(angles, sorted(angles))          # ties ordered by ascending angle
