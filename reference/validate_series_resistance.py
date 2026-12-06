@@ -611,6 +611,15 @@ def run_arm(task):
         ap_cal = reuse_cal
         out['ap_parameters_from_rust'] = True
     out.update(run_ap(ap_cal, dt_ap))
+    if name == 'ideal' and reuse_cal is None:
+        matched = dict(cal, kappa1=kref['kappa1'])
+        params = model_parameters(matched)
+        threshold = vt.find_threshold(params, dt_ap)
+        width = float('nan')
+        if math.isfinite(threshold):
+            sim = vt.simulate_ap(params, 1.5 * threshold, dt=dt_ap)
+            width = vj.ap_measures(sim['vc'], dt_ap, sim['i_stim_start'], sim['dvdt_max'])['half_width_s']
+        out['matched_kv1_half_width_s'] = width
     out['runtime_s'] = time.time() - t0
     return name, out
 
@@ -782,6 +791,19 @@ def compare_value(key, rust, py):
     return d, d <= TOL
 
 
+def matched_kv1_control(rust, py):
+    key = 'matched_kv1_half_width_s'
+    r, p = rust['ideal'].get(key), py['arms'].get('ideal', {}).get(key)
+    finite = all(v is not None and math.isfinite(v) and v > 0 for v in (r, p))
+    errors = dict(rust_vs_k=rel_diff(r, K_REF_HALF_WIDTH),
+                  python_vs_k=rel_diff(p, K_REF_HALF_WIDTH),
+                  rust_vs_python=rel_diff(r, p))
+    passed = finite and errors['rust_vs_k'] <= 0.01 and errors['python_vs_k'] <= 0.01 \
+        and errors['rust_vs_python'] <= 0.001
+    return dict(rust_s=r, python_s=p, k_s=K_REF_HALF_WIDTH, errors=errors,
+                status='verified' if passed else 'unverified' if finite else 'not_evaluable')
+
+
 def analyse(rust, py):
     comps = []
     for arm, vals in py['arms'].items():
@@ -877,6 +899,9 @@ def print_summary(py, an=None):
 
 def main(argv):
     args = argv[1:]
+    require_matched = '--require-matched-kv1' in args
+    if require_matched:
+        args.remove('--require-matched-kv1')
     jobs = os.cpu_count() or 1
     arms = ['central', 'ideal']
     step = reuse = reuse_params = False
@@ -940,7 +965,9 @@ def main(argv):
     an['ambiguities'] = AMBIGUITIES
     an['python_arms'] = list(py['arms'])
     an['reuse_params'] = bool(py.get('reuse_params'))
-    code = 0 if an['validity']['cross_validation_ok'] else 1
+    an['matched_kv1_control'] = matched_kv1_control(rust, py)
+    matched_ok = an['matched_kv1_control']['status'] == 'verified'
+    code = 0 if an['validity']['cross_validation_ok'] and (not require_matched or matched_ok) else 1
     an['exit_code'] = code
     with open(os.path.join(d, 'analysis.json'), 'w') as fh:
         json.dump(_clean(an), fh, indent=2)
