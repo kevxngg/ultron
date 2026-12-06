@@ -34,3 +34,29 @@ sujetas a la revisión de las salidas, criterios registrados y CI.
   de la espiga ideal difirió del control K en 1,64 %, frente al máximo
   registrado de 1 %. Esta comparación debe revisarse con las salidas
   finales. El límite del 1 % permanece intacto.
+
+## Diagnóstico del control ideal de N
+
+En las salidas recuperadas de Python, el brazo ideal de N da 730,872 µs
+frente a 719,092 µs del brazo central de K (1,64 %, superior al 1 %).
+El refinamiento temporal de N pasa en esas salidas. La calibración de
+Kv1 difiere: κ1 = 1,251918 en N frente a 1,159077 en K. En K se calibra
+la subida de la compuerta a voltaje fijo. En N se calibra la subida de
+la corriente por sustracción farmacológica registrada en el cáliz,
+con el heminodo libre y niveles definidos respecto a la muestra final.
+
+Control exploratorio posterior a los resultados: con el integrador y
+el protocolo de PA de N, los parámetros de K dan 719,091518 µs.
+Partiendo del ideal de N y cambiando sólo κ1 al valor de K, el ancho
+es 719,085172 µs. La diferencia cae a 0,00088 % respecto a K. Se
+recalcularon el umbral y el pulso de 1,5 veces el umbral en ambos casos.
+Esto localiza la discrepancia en la calibración de Kv1 dentro del modelo.
+No reemplaza el brazo ideal preregistrado ni cambia el límite. El N
+original sigue sin verificar en este control.
+
+Se resolvió además una diferencia de programación entre los registros
+de sodio de Rust y Python: en N se subdivide el primer milisegundo por
+diez, incluida la pinza ideal. La comparación con K exige el mismo paso
+en la fase del pico (10 ns). La prueba de regresión compara ambas
+implementaciones a esa resolución. Los casos históricos conservan
+su integrador original.
