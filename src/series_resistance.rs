@@ -5,7 +5,54 @@
 //! amplitude correction of Nakamura & Takahashi 2007 and, optionally, a
 //! 5 kHz first-order filter. Nothing is fitted to the action potential.
 use crate::calyx::{IonConditions, StepDatum, RESTING_CONDUCTANCE_KIM_2010_S};
-use crate::two_compartment::{geometric_bisection, KConfig, TwoCompartment};
+use crate::two_compartment::{KConfig, TwoCompartment};
+
+/// Bracket the increasing branch nearest the current calibration iterate.
+fn local_log_root(
+    guess: f64,
+    lo: f64,
+    hi: f64,
+    target: f64,
+    f: impl Fn(f64) -> f64,
+) -> Option<f64> {
+    let (lo, hi) = (lo.ln(), hi.ln());
+    let center = guess.ln().clamp(lo, hi);
+    let mut width = 1.02_f64.ln();
+    let (mut a, mut b) = ((center - width).max(lo), (center + width).min(hi));
+    let eval = |x: f64| {
+        let residual = f(x.exp()) - target;
+        residual.is_finite().then_some(residual)
+    };
+    let (mut fa, mut fb) = (eval(a)?, eval(b)?);
+    while fa > 0.0 {
+        if a == lo {
+            return None;
+        }
+        b = a;
+        fb = fa;
+        width *= 4.0;
+        a = (a - width).max(lo);
+        fa = eval(a)?;
+    }
+    while fb < 0.0 {
+        if b == hi {
+            return None;
+        }
+        a = b;
+        width *= 4.0;
+        b = (b + width).min(hi);
+        fb = eval(b)?;
+    }
+    while b - a > 1e-12 {
+        let mid = (a + b) * 0.5;
+        if eval(mid)? < 0.0 {
+            a = mid;
+        } else {
+            b = mid;
+        }
+    }
+    Some(((a + b) * 0.5).exp())
+}
 
 /// Reversal potential of IpK with the 32.5 mM K+ pipette solution, used in
 /// the Traynelis correction (Nakamura & Takahashi 2007).
@@ -192,25 +239,29 @@ impl Recalibration<'_> {
     pub fn run(&self) -> Option<NParameters> {
         let b = self.base;
         let p_j = StepDatum::leao_2005().permeability(&crate::calyx::sodium_yang_2014(), 1e-8);
-        let p_na = geometric_bisection(1e-3 * p_j, 1e3 * p_j, b.config.ina_target_a, |p| {
-            self.na_peak_a(p)
-        })?;
+        let p_na = local_log_root(
+            b.p_na_m3_s,
+            1e-3 * p_j,
+            1e3 * p_j,
+            b.config.ina_target_a,
+            |p| self.na_peak_a(p),
+        )?;
         let (r3, r1) = (b.p_kv3_m3_s, b.p_kv1_m3_s);
         let (q3, q1) = (b.kv3.kappa, b.kv1.kappa);
         let mut x = [r3, q3, r1, q1];
         let refs = x;
         for cycle in 1..=60 {
             let old = x;
-            x[0] = geometric_bisection(1e-2 * refs[0], 1e2 * refs[0], KV3_AMPLITUDE_A, |p| {
+            x[0] = local_log_root(x[0], 1e-2 * refs[0], 1e2 * refs[0], KV3_AMPLITUDE_A, |p| {
                 self.k_amplitudes_a(p, x[1], x[2], x[3]).0
             })?;
-            x[1] = geometric_bisection(1e-2 * refs[1], 1e2 * refs[1], KV3_RISE_S, |k| {
+            x[1] = local_log_root(x[1], 1e-2 * refs[1], 1e2 * refs[1], KV3_RISE_S, |k| {
                 self.kv3_rise_s(x[0], k, x[2], x[3])
             })?;
-            x[2] = geometric_bisection(1e-2 * refs[2], 1e2 * refs[2], KV1_AMPLITUDE_A, |p| {
+            x[2] = local_log_root(x[2], 1e-2 * refs[2], 1e2 * refs[2], KV1_AMPLITUDE_A, |p| {
                 self.k_amplitudes_a(x[0], x[1], p, x[3]).1
             })?;
-            x[3] = geometric_bisection(1e-2 * refs[3], 1e2 * refs[3], KV1_RISE_S, |k| {
+            x[3] = local_log_root(x[3], 1e-2 * refs[3], 1e2 * refs[3], KV1_RISE_S, |k| {
                 self.kv1_rise_s(x[0], x[1], x[2], k)
             })?;
             if x.iter().zip(&old).all(|(a, o)| ((a - o) / o).abs() <= 1e-7) {
@@ -244,4 +295,17 @@ pub fn build_terminal(base: &TwoCompartment, p: &NParameters) -> TwoCompartment 
 /// Study K `central` built with the K procedure (reference values).
 pub fn study_k_central(dt_s: f64) -> TwoCompartment {
     TwoCompartment::build(KConfig::central(), dt_s)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::local_log_root;
+
+    #[test]
+    fn finds_local_increasing_crossing_when_global_endpoint_is_below_target() {
+        let curve = |x| x * (4.0 - x);
+        let root = local_log_root(0.95, 0.1, 5.0, 3.0, curve).unwrap();
+        assert!((root - 1.0).abs() < 1e-10);
+        assert!(local_log_root(1.0, 0.1, 1.5, 5.0, curve).is_none());
+    }
 }
