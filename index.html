@@ -4,13 +4,17 @@
 :root{color-scheme:dark;font:16px system-ui;background:#06121c;color:#e8fbff}body{margin:0}.layout{max-width:1000px;margin:auto;padding:38px 24px}.hero{display:flex;gap:26px;align-items:center;margin-bottom:24px}.gem{flex:none;width:62px;height:72px;clip-path:polygon(50% 0,100% 33%,86% 75%,50% 100%,14% 75%,0 33%);background:conic-gradient(from 45deg,#217eaa,#71eaff,#165f98,#e0fff9,#217eaa)}h1{margin:0;font-size:clamp(24px,5vw,44px)}p{line-height:1.5;color:#a7d0dd}small{color:#73eaff}.panel{padding:22px;border:1px solid #23566d;background:#0b1b29;border-radius:16px}select{font:inherit;margin-left:8px;padding:6px 12px}.plots{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:18px}svg{width:100%;height:auto;display:block}.box{background:#071621;border:1px solid #234c61;border-radius:12px;padding:12px}h2{margin:0 0 4px;font-size:16px}output{display:block;margin-top:16px;font-variant-numeric:tabular-nums}input{width:100%;accent-color:#d38bff}a{color:#8ef4ff}
 
 .toolbar{display:flex;flex-wrap:wrap;gap:8px}button{font:inherit;cursor:pointer;color:#ddfbff;background:#0b2534;border:1px solid #2e7085;padding:8px 12px;border-radius:8px}button[aria-pressed=true]{color:#071621;background:#78e8fa}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}canvas{width:100%;height:auto;display:block;touch-action:pan-y;margin-top:12px;background:#071621;border-radius:10px}.data{margin-top:18px}
+
+:root{--ease-out:cubic-bezier(.23,1,.32,1)}
+button{transition:transform 130ms var(--ease-out),background-color 160ms ease}button:active{transform:scale(.96)}canvas{cursor:grab}canvas:active{cursor:grabbing}
+@media(prefers-reduced-motion:reduce){button{transition:none}button:active{transform:none}}
 </style>
-<main class="layout"><header class="hero"><div class="gem" aria-hidden="true"></div><div><small>ULTRON · LABORATORIO</small><h1>Observatorio multiescala</h1><p>Explora el átomo, la molécula, la célula y la sinapsis</p></div></header>
+<main class="layout"><header class="hero"><div class="gem" aria-hidden="true"></div><div><small>ULTRON · LABORATORIO</small><h1>Observatorio multiescala</h1><p><a id="latest" href="https://github.com/kevxngg/ultron/releases/latest">Última versión publicada en GitHub</a></p></div></header>
 <section class="panel" aria-label="Visor de escalas">
 <div class="toolbar" role="group" aria-label="Elegir escala">
 <button data-scene="atom">Átomo</button><button data-scene="molecule">Molécula</button><button data-scene="cell">Célula</button><button data-scene="synapse">Sinapsis</button><button id="motion">Pausar</button>
-</div><canvas id="scene" width="900" height="400" aria-label="Esquema tridimensional interactivo"></canvas>
-<p id="sceneNote"></p></section>
+</div><canvas id="scene" width="900" height="460" tabindex="0" aria-label="Esquema tridimensional interactivo"></canvas>
+<p id="sceneNote"></p><small>Arrastra o usa las flechas para girar. Representaciones educativas con escalas diferentes.</small></section>
 <section class="panel data"><label for="arm">Condición</label><select id="arm"></select><div class="plots">
 <div class="box"><h2>Calcio medio en el sensor (µM)</h2><svg id="ca" viewBox="0 0 400 200" aria-label="Curva de calcio en micromolar"></svg></div>
 <div class="box"><h2>Liberación acumulada por sitio (%)</h2><svg id="release" viewBox="0 0 400 200" aria-label="Curva de liberación acumulada"></svg></div></div>
@@ -30,33 +34,138 @@ function render(){const rows=data[arm.value],i=Number(t.value),r=rows[i];
  document.querySelector('#readout').textContent=`${r[0].toFixed(2)} ms · Calcio ${r[1].toFixed(2)} µM · Liberación ${r[2].toFixed(3)} %`;}
 arm.onchange=t.oninput=render;render();
 
+
 const c=document.querySelector('#scene'), ctx=c.getContext('2d');
 const buttons=[...document.querySelectorAll('[data-scene]')], motion=document.querySelector('#motion'), note=document.querySelector('#sceneNote');
-let mode='atom', running=!matchMedia('(prefers-reduced-motion: reduce)').matches, yaw=0.55, pitch=.23, drag=null, last=0;
-const info={
- atom:'Oxígeno · las superficies representan regiones esquemáticas. Los puntos de luz indican densidad visual ilustrativa.',
- molecule:'Agua · un oxígeno y dos hidrógenos. Arrastra para girar el esquema de enlaces.',
- cell:'Neurona · soma, núcleo, dendritas y axón simplificados. Las formas y tamaños son esquemáticos.',
- synapse:'Sinapsis · terminal, hendidura y membrana receptora. El panel inferior muestra las curvas verificadas del cáliz de Held.'
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+let mode='atom', running=!reduce.matches, yaw=.48, pitch=.16, drag=null, last=0, clock=0, entrance, raf=0;
+const notes={
+ atom:'Oxígeno · ocho protones en el núcleo. La nube de puntos representa densidad electrónica esquemática; su movimiento ayuda a ver el volumen.',
+ molecule:'Agua · dos hidrógenos enlazados al oxígeno, con un ángulo cercano a 104,5°. La vibración de los enlaces está amplificada para que se aprecie.',
+ cell:'Neurona · las dendritas rodean el soma y el pulso azul recorre el axón. La membrana y el núcleo se muestran con volumen.',
+ synapse:'Sinapsis química · las vesículas se acercan a la membrana, liberan moléculas en la hendidura y los receptores se iluminan. Abajo están las curvas verificadas del estudio M.'
 };
-function choose(key){mode=key;note.textContent=info[key];buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.scene===key)));draw();}
-function play(){motion.textContent=running?'Pausar':'Animar';motion.setAttribute('aria-pressed',String(running));}
-buttons.forEach(b=>b.onclick=()=>choose(b.dataset.scene));motion.onclick=()=>{running=!running;play();};
-c.onpointerdown=e=>{drag=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId);};
-c.onpointermove=e=>{if(!drag)return;yaw+=(e.clientX-drag[0])*.012;pitch+=(e.clientY-drag[1])*.012;drag=[e.clientX,e.clientY];draw();};
-c.onpointerup=c.onpointercancel=()=>drag=null;
-function point([x,y,z]){let X=x*Math.cos(yaw)-z*Math.sin(yaw),Z=x*Math.sin(yaw)+z*Math.cos(yaw),Y=y*Math.cos(pitch)-Z*Math.sin(pitch),z2=y*Math.sin(pitch)+Z*Math.cos(pitch),s=240/(300-z2);return [450+X*s,200+Y*s,s];}
-function line(points,color='#3eabc4',width=1){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();points.forEach((p,i)=>{const [x,y]=point(p);if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y);});ctx.stroke();}
-function dot(p,r,color){const [x,y,k]=point(p);ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r*k,0,Math.PI*2);ctx.fill();}
-function ring(r,plane,y=0){return Array.from({length:85},(_,i)=>{const a=i*Math.PI/42,x=r*Math.cos(a),z=r*Math.sin(a);return plane===0?[x,y,z]:plane===1?[x,z,y]:[y,x,z];});}
-function draw(){
- ctx.clearRect(0,0,900,400);ctx.fillStyle='#071621';ctx.fillRect(0,0,900,400);
- for(let i=0;i<3;i++)line(ring(150,i),'#154354');
- if(mode==='atom'){for(let i=0;i<3;i++)line(ring(105,i),'#4da9be');for(let i=0;i<160;i++){let a=i*2.39996,b=(i/159)*2-1,r=64+23*Math.sin(i*3.9);dot([r*Math.sqrt(1-b*b)*Math.cos(a),r*b,r*Math.sqrt(1-b*b)*Math.sin(a)],1.3,'#4ec8e0');}for(let i=0;i<10;i++)dot([12*Math.cos(i*2.4),11*Math.sin(i*2.4),((i%3)-1)*10],6,'#a7f6ff');}
- if(mode==='molecule'){const o=[0,-22,0],h1=[-72,35,0],h2=[72,35,0];line([h1,o,h2],'#70d9f3',7);dot(o,36,'#2fbcd6');dot(h1,23,'#e4fcff');dot(h2,23,'#e4fcff');}
- if(mode==='cell'){for(let i=0;i<3;i++)line(ring(62,i),'#5ed8eb',2);dot([0,0,0],27,'#4db1ce');for(let i=0;i<10;i++){const a=2*Math.PI*i/10,x=Math.cos(a),y=Math.sin(a);line([[53*x,53*y,0],[91*x,91*y,9],[129*x,124*y,20]],'#61ddec',2);line([[91*x,91*y,9],[105*x-27*y,109*y+27*x,-18]],'#349eb2');}line([[60,5,0],[110,10,0],[178,29,15]],'#90fcff',3);}
- if(mode==='synapse'){for(const y of [-70,66]){line(ring(78,0,y),'#71d9eb',3);for(let i=0;i<12;i++){const a=i*2.39996;dot([55*Math.cos(a),y,55*Math.sin(a)],4,'#91eafb');}}for(let i=0;i<24;i++){const a=i*2.39996;dot([40*Math.cos(a),-50+(i*13)%106,32*Math.sin(a)],2.4,'#66ffd9');}}
+function choose(key,animate=false){
+ mode=key;note.textContent=notes[key];c.setAttribute('aria-label',notes[key]);buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.scene===key)));
+ entrance?.cancel(); draw();
+ if(animate&&!reduce.matches) entrance=c.animate([{opacity:.55,transform:'scale(.97)'},{opacity:1,transform:'scale(1)'}],{duration:220,easing:'cubic-bezier(.23,1,.32,1)'});
 }
-function frame(now){if(running&&!drag){yaw+=Math.min(now-last,40)*0.00045;draw();}last=now;requestAnimationFrame(frame);}
-choose('atom');play();requestAnimationFrame(frame);
+function play(){motion.textContent=running?'Pausar':'Animar';motion.setAttribute('aria-pressed',String(running));}
+function schedule(){if(!raf&&running&&!document.hidden)raf=requestAnimationFrame(frame);}
+buttons.forEach(b=>b.onclick=e=>choose(b.dataset.scene,e.detail>0));
+motion.onclick=()=>{running=!running;last=0;play();schedule();};
+reduce.addEventListener('change',e=>{if(e.matches){running=false;entrance?.cancel();play();}});
+document.addEventListener('visibilitychange',()=>{last=0;schedule();});
+c.onpointerdown=e=>{drag=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId);};
+c.onpointermove=e=>{if(!drag)return;yaw+=(e.clientX-drag[0])*.009;pitch=Math.max(-1.1,Math.min(1.1,pitch+(e.clientY-drag[1])*.009));drag=[e.clientX,e.clientY];draw();};
+c.onpointerup=c.onpointercancel=c.onlostpointercapture=()=>drag=null;
+c.onkeydown=e=>{
+ const delta={ArrowLeft:[-.12,0],ArrowRight:[.12,0],ArrowUp:[0,-.12],ArrowDown:[0,.12]}[e.key];
+ if(!delta)return;e.preventDefault();yaw+=delta[0];pitch=Math.max(-1.1,Math.min(1.1,pitch+delta[1]));draw();
+};
+function point([x,y,z]){
+ const X=x*Math.cos(yaw)-z*Math.sin(yaw),Z=x*Math.sin(yaw)+z*Math.cos(yaw);
+ const Y=y*Math.cos(pitch)-Z*Math.sin(pitch),depth=y*Math.sin(pitch)+Z*Math.cos(pitch),scale=420/(420-depth);
+ return [450+X*scale,230+Y*scale,scale,depth];
+}
+const spheres=[];
+function sphere(p,r,palette='blue',alpha=1){spheres.push({p:point(p),r,palette,alpha});}
+const colors={blue:['#d7fbff','#52d6ff','#114d99','#051c43'],ice:['#fff','#bef6ff','#348fba','#082544'],core:['#eefbff','#548cff','#402388','#150d39'],membrane:['#87edff','#2686b3','#0a365f','#08192a'],mint:['#edfff7','#55f4db','#147d8a','#0b2a3c']};
+function paintSpheres(){
+ spheres.sort((a,b)=>a.p[3]-b.p[3]);
+ for(const {p:[x,y,k],r,palette,alpha} of spheres){
+  const R=r*k,[light,mid,dark,edge]=colors[palette];if(R<.6)continue;
+  const g=ctx.createRadialGradient(x-R*.34,y-R*.37,R*.02,x,y,R);
+  g.addColorStop(0,light);g.addColorStop(.32,mid);g.addColorStop(.82,dark);g.addColorStop(1,edge);
+  ctx.globalAlpha=alpha;ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,R,0,Math.PI*2);ctx.fill();
+ }
+ ctx.globalAlpha=1;spheres.length=0;
+}
+function path(points,color,width=1){
+ ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();
+ points.forEach((v,i)=>{const [x,y]=point(v);if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y);});ctx.stroke();
+}
+function tube(points,width){path(points,'#10254c',width+7);path(points,'#235da0',width);path(points,'#58c5eb',Math.max(1,width*.19));}
+const mix=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t);
+const frac=x=>x-Math.floor(x);
+const cloud=Array.from({length:340},(_,i)=>{
+ const z=1-2*i/339,a=i*2.399963,rad=46+81*frac(i*.61803398875),r=rad*Math.sqrt(1-z*z);
+ return [r*Math.cos(a),rad*z,r*Math.sin(a),.7+1.6*frac(i*.3247)];
+});
+function atom(t){
+ for(let i=0;i<cloud.length;i++){
+  const [x,y,z,r]=cloud[i],a=t*.29+(i%3-1)*.16*Math.sin(t*.8+i);
+  sphere([x*Math.cos(a)-z*Math.sin(a),y+3*Math.sin(t+i),x*Math.sin(a)+z*Math.cos(a)],r,'blue',.45+.38*frac(i*.53));
+ }
+ for(let i=0;i<16;i++){const a=i*2.399963,v=1-2*i/15,r=25*Math.sqrt(1-v*v);
+  sphere([r*Math.cos(a),23*v,r*Math.sin(a)],11,i%2?'blue':'core');}
+}
+function molecule(t){
+ const a=(104.5+2.5*Math.sin(t*3))*Math.PI/360, d=97+3*Math.sin(t*3.7), o=[0,-25,0];
+ const arms=[[-d*Math.sin(a),-25+d*Math.cos(a),7*Math.sin(t*3)],[d*Math.sin(a),-25+d*Math.cos(a),-7*Math.sin(t*3)]];
+ for(const h of arms){tube([o,h],17);sphere(h,25,'ice');}
+ sphere(o,43,'blue');
+ for(let i=0;i<36;i++){const phi=i*2.399963, z=1-2*i/35, r=51*Math.sqrt(1-z*z);
+  sphere([r*Math.cos(phi),-25+48*z,r*Math.sin(phi)],.9,'mint',.48);}
+}
+const dendrites=Array.from({length:9},(_,i)=>{
+ const a=i*2.399963,r=56+9*Math.sin(i),z=29*Math.sin(i*2),v=[Math.cos(a),Math.sin(a)];
+ const start=[r*v[0]-36,r*v[1],z],fork=[103*v[0]-36,105*v[1],z*1.2];
+ return [start,mix(start,fork,.55).map((x,k)=>x+(k===2?8:0)),fork,
+  [143*v[0]-36,141*v[1],z*1.4],[120*v[0]-36-23*v[1],120*v[1]+23*v[0],z-18]];
+});
+const axon=[[10,18,4],[61,37,8],[104,39,19],[156,51,5],[214,78,12]];
+function cell(t){
+ for(const [a,b,f,e,g] of dendrites){tube([a,b,f,e],7);tube([f,mix(f,g,.55),g],4);sphere(e,3,'ice');sphere(g,2,'blue');}
+ tube(axon,13);
+ for(let j=0;j<5;j++){
+  const n=frac(t*.38-j*.09)*(axon.length-1), i=Math.floor(n);
+  sphere(mix(axon[i],axon[i+1],frac(n)),j?4:8,'ice',1-j*.15);
+ }
+ sphere([-36,0,0],63,'membrane',.68);sphere([-35,-3,22],29,'core');
+ for(let i=0;i<34;i++){const a=i*2.399963,z=1-2*i/33,r=65*Math.sqrt(1-z*z);
+  sphere([-36+r*Math.cos(a),61*z,r*Math.sin(a)],2.4,'blue',.82);}
+}
+function synapse(t){
+ for(let i=0;i<25;i++){
+  const x=(i-12)*10,curve=(x/125)**2*25;
+  sphere([x,-46-curve,-8],12,'membrane',.78);
+  sphere([x,66+curve,5],12,'membrane',.94);
+ }
+ const phase=frac(t*.45);
+ for(let j=0;j<9;j++){
+  const p=frac(phase+j/9), a=j*2.399963,x=72*Math.cos(a),z=32*Math.sin(a);
+  if(p<.53) sphere([x,-137+90*p/.53,z],13-5*p,'blue');
+  else{
+   const q=(p-.53)/.47;
+   for(let k=0;k<7;k++)sphere([x+q*(k-3)*5,-37+93*q,z+q*Math.sin(k*2)*18],3,'mint',1-q*.34);
+  }
+ }
+ for(let j=0;j<7;j++){
+  const x=(j-3)*31,lit=frac(phase+j*.13)>.82;
+  sphere([x,53,14],8,lit?'ice':'core');
+ }
+}
+const scenes={atom,molecule,cell,synapse};
+const backdrop=ctx.createRadialGradient(450,220,18,450,230,470);
+backdrop.addColorStop(0,'#113957');backdrop.addColorStop(.65,'#071b32');backdrop.addColorStop(1,'#040f20');
+const stars=Array.from({length:105},(_,i)=>[900*frac(i*.6180339),460*frac(i*.4142136),i%8===0?1.7:.7]);
+function draw(){
+ ctx.fillStyle=backdrop;ctx.fillRect(0,0,900,460);
+ ctx.fillStyle='#2f678b';
+ for(const [x,y,r] of stars)ctx.fillRect(x,y,r,r);
+ ctx.strokeStyle='#214967';ctx.lineWidth=1;
+ ctx.beginPath();ctx.ellipse(450,230,225,150,0,0,Math.PI*2);ctx.stroke();
+ scenes[mode](clock);paintSpheres();
+}
+function frame(now){
+ raf=0;if(!running||document.hidden)return;
+ const dt=last?Math.min(now-last,40)/1000:0;last=now;
+ if(!drag){clock+=dt;yaw+=dt*.26;draw();}schedule();
+}
+choose('atom');play();schedule();
+fetch('https://api.github.com/repos/kevxngg/ultron/releases/latest',{headers:{Accept:'application/vnd.github+json'}})
+ .then(r=>{if(!r.ok)throw Error('release');return r.json();})
+ .then(r=>{if(typeof r.tag_name==='string'&&/^v[0-9.]+$/.test(r.tag_name))document.querySelector('#latest').textContent='Última versión publicada · '+r.tag_name;})
+ .catch(()=>{});
 </script></html>
