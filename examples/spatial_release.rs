@@ -339,6 +339,13 @@ fn run_arm(arm: &Arm, azs: u64, threads: usize, out: &Path) -> Result<String, St
     let pv_mean = pvs.iter().sum::<f64>() / sites;
     let sd = (pvs.iter().map(|x| (x - pv_mean).powi(2)).sum::<f64>() / (sites - 1.0)).sqrt();
     let ca_peak = mean_c.iter().cloned().fold(f64::MIN, f64::max);
+    pvs.sort_by(f64::total_cmp);
+    let quantile = |q: f64| {
+        let index = q * (pvs.len() - 1) as f64;
+        let left = index.floor() as usize;
+        let right = index.ceil() as usize;
+        pvs[left] + (pvs[right] - pvs[left]) * index.fract()
+    };
     println!(
         "{:20} Pv {pv_mean:.4} (CV {:.2})  rate hw {:.0} us  delay {:+.0} us  Ca peak {:.1} uM hw {:.0} us",
         arm.name,
@@ -349,10 +356,16 @@ fn run_arm(arm: &Arm, azs: u64, threads: usize, out: &Path) -> Result<String, St
         half_width(&mean_c, arm.dt) * 1e6
     );
     Ok(format!(
-        "{},{:e},{azs},{},{pv_mean:.17e},{:.17e},{:.17e},{:.17e},{delay:.17e},{ca_peak:.17e},{:.17e},{:.17e},{fallback}\n",
+        "{},{:e},{azs},{},{pv_mean:.17e},{:.17e},{:.17e},{:.17e},{:.17e},{:.17e},{:.17e},{:.17e},{:.17e},{:.17e},{delay:.17e},{ca_peak:.17e},{:.17e},{:.17e},{fallback}\n",
         arm.name,
         arm.dt,
         pvs.len(),
+        quantile(0.05),
+        quantile(0.25),
+        quantile(0.5),
+        quantile(0.75),
+        quantile(0.95),
+        quantile(1.0),
         sd / pv_mean,
         half_width(&rate, arm.dt),
         rate[kr],
@@ -540,7 +553,7 @@ fn main() -> Result<(), String> {
         write_geometry(arm, out)?;
     }
     let mut summary = String::from(
-        "arm,dt_s,azs,sites,pv_mean,pv_cv,rate_hw_s,rate_peak_per_s,rate_delay_s,ca_peak_mol_m3,ca_hw_s,permeability_m3_s,fallback_sensors\n",
+        "arm,dt_s,azs,sites,pv_mean,pv_q05,pv_q25,pv_median,pv_q75,pv_q95,pv_max,pv_cv,rate_hw_s,rate_peak_per_s,rate_peak_delay_s,sensor_ca_peak_mol_m3,sensor_ca_hw_s,permeability_m3_s,fallback_sensors\n",
     );
     for arm in &arms {
         summary.push_str(&run_arm(arm, azs, threads, out)?);
