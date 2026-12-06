@@ -21,3 +21,16 @@ para la medición directa de la espiga y la corriente de calcio en el cáliz.
 
 Esta rama es un candidato de trabajo. La integración y publicación quedan
 sujetas a la revisión de las salidas, criterios registrados y CI.
+
+## Correcciones al reanudar la verificación
+
+- M exporta ahora la liberación acumulada por zona a intervalos de 10 µs
+  para el bootstrap registrado. Las tasas y las semillas son las mismas.
+  Los jobs que importan el validador instalan la versión fijada de NumPy.
+- N busca una raíz local alrededor de la iteración actual antes de ampliar
+  el intervalo, tal como exige el registro. El método anterior podía
+  descartar una solución local al inspeccionar sólo un extremo lejano.
+- La salida Python recuperada de N pasó el control de paso, pero el ancho
+  de la espiga ideal difirió del control K en 1,64 %, frente al máximo
+  registrado de 1 %. Esta comparación debe revisarse con las salidas
+  finales. El límite del 1 % permanece intacto.
