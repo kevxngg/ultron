@@ -419,7 +419,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: cargo run --release --example series_resistance -- output/series_resistance
-      - run: python reference/validate_series_resistance.py output/series_resistance --arms all --step-check --jobs 4
+      - run: python reference/validate_series_resistance.py output/series_resistance --arms all --step-check --jobs 4 --require-matched-kv1
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
