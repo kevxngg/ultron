@@ -222,8 +222,8 @@ def hex_layout(n, a=MESH_M):
     require(len(pts) >= n, 'hex lattice too small')
     pts.sort(key=lambda p: (p[0], p[1]))
     sel = [(p[2], p[3]) for p in pts[:n]]
-    cx = sum(p[0] for p in sel) / n
-    cy = sum(p[1] for p in sel) / n
+    cx = math.fsum(p[0] for p in sel) / n
+    cy = math.fsum(p[1] for p in sel) / n
     return [(x - cx, y - cy) for x, y in sel]
 
 
