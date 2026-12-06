@@ -534,6 +534,29 @@ impl TwoCompartment {
         rs_ohm: f64,
         filter_tau_s: Option<f64>,
     ) -> Vec<f64> {
+        self.clamp_record_with_initial_refinement(
+            hold_v,
+            step_v,
+            duration_s,
+            dt_s,
+            rs_ohm,
+            filter_tau_s,
+            (0.0, 1),
+        )
+    }
+
+    /// Clamp recording with smaller steps during the initial transient.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn clamp_record_with_initial_refinement(
+        &self,
+        hold_v: f64,
+        step_v: f64,
+        duration_s: f64,
+        dt_s: f64,
+        rs_ohm: f64,
+        filter_tau_s: Option<f64>,
+        (initial_s, subdivisions): (f64, usize),
+    ) -> Vec<f64> {
         let ideal = rs_ohm == 0.0;
         let vc0 = if ideal {
             hold_v
@@ -588,7 +611,10 @@ impl TwoCompartment {
             }
             o
         };
-        let n = (duration_s / dt_s).round() as usize;
+        let refined = (initial_s.min(duration_s) / dt_s).round() as usize;
+        let regular = (duration_s / dt_s).round() as usize - refined;
+        let fine_steps = refined * subdivisions;
+        let n = fine_steps + regular;
         let mut out = Vec::with_capacity(n + 1);
         for k in 0..=n {
             out.push(if filter_tau_s.is_some() {
@@ -599,7 +625,11 @@ impl TwoCompartment {
             if k == n {
                 break;
             }
-            let h = dt_s;
+            let h = if k < fine_steps {
+                dt_s / subdivisions as f64
+            } else {
+                dt_s
+            };
             let (k1, f1) = deriv(&y, f);
             let (k2, f2) = deriv(&add(&y, &k1, 0.5 * h), f + 0.5 * h * f1);
             let (k3, f3) = deriv(&add(&y, &k2, 0.5 * h), f + 0.5 * h * f2);
