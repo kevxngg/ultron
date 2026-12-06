@@ -14,6 +14,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6
       - run: python -m unittest discover -s reference -p 'test_*.py' -v
       - run: python reference/validate.py
       - run: cargo run --example multiscale -- output/multiscale
@@ -83,6 +84,7 @@ jobs:
         with:
           python-version: '3.10'
       - run: python -m py_compile reference/*.py
+      - run: python -m pip install numpy==2.2.6
       - run: python -m unittest discover -s reference -p 'test_*.py' -v
       - run: python reference/validate.py
       - run: cargo run --release --example multiscale -- output/multiscale
@@ -398,6 +400,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6
       - run: cargo run --release --example spatial_release -- output/spatial_release 2000 4
       - run: python reference/validate_spatial_release.py output/spatial_release --workers 4
       - uses: actions/upload-artifact@v7.0.2
