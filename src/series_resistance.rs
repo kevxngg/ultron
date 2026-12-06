@@ -151,13 +151,18 @@ impl Recalibration<'_> {
     pub fn na_peak_a(&self, p: f64) -> f64 {
         let d = StepDatum::leao_2005();
         let rec = |c: TwoCompartment| {
-            c.clamp_record(
+            c.clamp_record_with_initial_refinement(
                 d.hold_v,
                 d.step_v,
                 d.measure_s,
                 self.dt_s,
                 self.config.rs_na_ohm,
                 self.config.filter_tau(),
+                if self.config.rs_na_ohm == 0.0 {
+                    (0.0, 1)
+                } else {
+                    (1e-3, 10)
+                },
             )
         };
         let with = rec(self.na_copy(p, true));
