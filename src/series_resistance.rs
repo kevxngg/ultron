@@ -158,11 +158,7 @@ impl Recalibration<'_> {
                 self.dt_s,
                 self.config.rs_na_ohm,
                 self.config.filter_tau(),
-                if self.config.rs_na_ohm == 0.0 {
-                    (0.0, 1)
-                } else {
-                    (1e-3, 10)
-                },
+                (1e-3, 10),
             )
         };
         let with = rec(self.na_copy(p, true));
