@@ -116,7 +116,22 @@ fn evaluate(name: &str, base: &TwoCompartment, cfg: NConfig, cal_dt: f64, ap_dt:
         (Some(_), None) => println!("{name:16} calibrated, no measurable spike"),
         _ => println!("{name:16} unreachable by the clamp"),
     }
-    keys(name, p, ap)
+    let mut rows = keys(name, p, ap);
+    if name == "ideal" {
+        let width = p
+            .map(|mut p| {
+                p.kappa1 = base.kv1.kappa;
+                build_terminal(base, &p)
+            })
+            .and_then(|t| {
+                let threshold = t.threshold_a(ONSET_S, WIDTH_S, END_S, ap_dt)?;
+                t.run(1.5 * threshold, ONSET_S, WIDTH_S, END_S, ap_dt)
+                    .calyx_shape()
+            })
+            .map_or(f64::NAN, |shape| shape.half_width_s);
+        let _ = writeln!(rows, "ideal,matched_kv1_half_width_s,{width:.17e}");
+    }
+    rows
 }
 
 fn main() {
