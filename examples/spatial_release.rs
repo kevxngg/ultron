@@ -266,6 +266,13 @@ fn run_arm(arm: &Arm, azs: u64, threads: usize, out: &Path) -> Result<String, St
     let mut sum_c = vec![0.0; n];
     let mut per_site = String::from("seed,site,pv\n");
     let mut site_ca = String::from("seed,site,ca_peak_mol_m3,ca_hw_s\n");
+    // Store cumulative release by zone for the registered zone bootstrap.
+    let mark_stride = (10e-6 / arm.dt).round() as usize;
+    let mut zone_release = String::from("seed,sites");
+    for mark in 0..=(n - 1) / mark_stride {
+        let _ = write!(zone_release, ",c{mark}");
+    }
+    zone_release.push('\n');
     let mut pvs = Vec::new();
     let mut fallback = 0;
     for chunk in results {
@@ -275,6 +282,11 @@ fn run_arm(arm: &Arm, azs: u64, threads: usize, out: &Path) -> Result<String, St
         let mut cc = vec![0.0; n];
         for r in &rs {
             fallback += r.fallback;
+            let _ = write!(zone_release, "{},{}", r.seed, r.pv.len());
+            for value in r.released.iter().step_by(mark_stride) {
+                let _ = write!(zone_release, ",{value:.17e}");
+            }
+            zone_release.push('\n');
             for k in 0..n {
                 cr[k] += r.released[k];
                 cc[k] += r.ca[k];
@@ -308,6 +320,11 @@ fn run_arm(arm: &Arm, azs: u64, threads: usize, out: &Path) -> Result<String, St
     fs::write(out.join(format!("rate_{}.csv", arm.name)), rate_csv).map_err(|e| e.to_string())?;
     fs::write(out.join(format!("per_site_{}.csv", arm.name)), per_site)
         .map_err(|e| e.to_string())?;
+    fs::write(
+        out.join(format!("az_released_{}.csv", arm.name)),
+        zone_release,
+    )
+    .map_err(|e| e.to_string())?;
     if arm.name == "meanfield_full" {
         fs::write(out.join("meanfield_site_ca.csv"), site_ca).map_err(|e| e.to_string())?;
     }
