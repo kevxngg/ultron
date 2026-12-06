@@ -29,7 +29,7 @@ fn rise_of_an_exponential_is_tau_ln9() {
 #[test]
 fn ideal_record_matches_the_study_k_sodium_clamp() {
     let b = base();
-    let p = 1e-13;
+    let p = 1.388_108_700_711_61e-15;
     let r = Recalibration {
         base: &b,
         config: NConfig {
@@ -40,7 +40,9 @@ fn ideal_record_matches_the_study_k_sodium_clamp() {
         },
         dt_s: 1e-7,
     };
-    let k = b.na_clamp_peak_a(p, 1e-7);
+    // Study K uses a 10 ns step. The sodium peak is in N's first millisecond,
+    // so both integrations must use that resolution for the comparison.
+    let k = b.na_clamp_peak_a(p, 1e-8);
     assert!(
         (r.na_peak_a(p) / k - 1.0).abs() < 1e-12,
         "{} vs {}",
