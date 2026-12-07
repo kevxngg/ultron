@@ -106,7 +106,8 @@ validadores, resultados y documentación científica de M y N.
 
 ## Correcciones de la revisión final
 
-La revisión independiente detectó dos omisiones en los validadores:
+La revisión independiente y el contraste de los artefactos detectaron tres
+errores en los validadores:
 
 - N podía devolver salida 0 sin `summary.csv` aunque se exigiera
   `--require-matched-kv1`. Ahora esa combinación falla antes de simular,
@@ -116,15 +117,24 @@ La revisión independiente detectó dos omisiones en los validadores:
   dejando sin IC de FWHM siete atribuciones registradas. Ahora aplica los
   mismos primeros 200 remuestreos a todos los extremos de las comparaciones,
   conservando el emparejamiento y los ajustes simétricos originales.
+- El intervalo de M1 bajo la clave `ci_us_binned` contenía segundos. Ahora
+  convierte sus extremos a µs al construir el informe; el intervalo interno,
+  las comparaciones y los metadatos permanecen intactos.
 
-Cuatro pruebas de regresión se escribieron y fallaron antes de las correcciones;
+Seis pruebas de regresión se escribieron y fallaron antes de las correcciones;
 después pasaron. La revisión independiente verificó los cambios. No se
 modificaron parámetros del modelo, ventanas de aceptación ni registros.
-La suite completa de Python se ejecutó después de las correcciones: 194
-pruebas, 191 correctas y 3 omitidas porque no estaba disponible la salida
+La suite completa de Python se ejecutó después de las correcciones: 196
+pruebas, 193 correctas y 3 omitidas porque no estaba disponible la salida
 local de L. Los experimentos de L y los controles L de M siguen en el CI.
 Los intervalos completos deben leerse en los artefactos de la ejecución final,
 no en los JSON anteriores a esta corrección.
+
+Los intervalos de Ca equivalente conservan los ajustes finitos que agotan
+el máximo de iteraciones sin converger. El JSON declara sus recuentos en
+`boot_not_converged` por brazo. Son aproximaciones numéricas condicionales;
+esa limitación debe conservarse al interpretar su incertidumbre, junto al
+límite de subida alcanzado en el ajuste de M2.
 
 La auditoría mecánica `prereg.sh audit` de M, N y el seguimiento Kv1 pasa
 integridad y cronología frente al informe de versión. Git for Windows requiere
