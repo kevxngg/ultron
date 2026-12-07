@@ -158,13 +158,13 @@ class ReproducesStudyL(unittest.TestCase):
             self.assertLess(abs(sim['released'][0][-1] / ref[seed] - 1), 1e-12)
 
     def test_mean_field_trace(self):
-        with open(L_DIR / 'cos_kochubey_mean_field.csv', newline='') as f:
+        with open(L_DIR / 'release_cos_kochubey_mean_field.csv', newline='') as f:
             rows = list(csv.DictReader(f))
         cfg = m.cfg_of('L_control')
         cfg['stochastic'] = False
         sim = m.simulate(m.l_control_geometry(), cfg, None)
-        self.assertLess(max(abs(float(r['ca_sensor']) / c - 1) for r, c in zip(rows, sim['ca'][0])), 1e-12)
-        self.assertLess(abs(float(rows[-1]['released']) / sim['released'][0][-1] - 1), 1e-12)
+        self.assertLess(max(abs(float(r['mean_sensor_ca']) / c - 1) for r, c in zip(rows, sim['ca'][0])), 1e-12)
+        self.assertLess(abs(float(rows[-1]['mean_released']) / sim['released'][0][-1] - 1), 1e-12)
 
 
 class SharedChannels(unittest.TestCase):
