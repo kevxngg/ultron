@@ -24,18 +24,6 @@ validadores independientes en Python vuelven a leer los datos que produce y
 recalculan balances de masa, carga, ATP y energía.
 
 
-## Observatorio multiescala
-
-[![Animación cian del Observatorio de Ultron. Abrir visor interactivo.](docs/observatorio/ultron-cian.gif)](https://kevxngg.github.io/ultron/)
-
-Explora el átomo de oxígeno, la molécula de agua, una neurona y una
-sinapsis en el [visor interactivo](https://kevxngg.github.io/ultron/).
-Explora la profundidad ilustrativa, pausa la animación o recorre los datos verificados
-de calcio y liberación del estudio M. El visor identifica por separado
-las ilustraciones conceptuales generadas con IA y las curvas de la simulación.
-Las texturas orgánicas, los filamentos y el movimiento amplificado son educativos;
-no son reconstrucciones microscópicas ni trayectorias calculadas de átomos.
-
 La [v0.28.0](docs/releases/v0.28.0.md) completa la reproducción independiente
 de M y N. El control adicional de Kv1 pasa el límite intacto del 1 %; el N
 original conserva su discrepancia de 1,64 % y sus conclusiones sin verificar.
