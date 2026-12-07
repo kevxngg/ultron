@@ -1,5 +1,8 @@
 """Unit tests for the study N (series resistance) validator pieces."""
 import csv
+import contextlib
+import io
+import json
 import math
 import os
 import shutil
@@ -181,9 +184,6 @@ class SummaryReader(unittest.TestCase):
         self.assertTrue(s.compare_value('kappa3', float('nan'), float('nan'))[1])
 
 
-if __name__ == '__main__':
-    unittest.main()
-
 class MatchedKv1Control(unittest.TestCase):
     def test_preserves_both_registered_limits(self):
         key = 'matched_kv1_half_width_s'
@@ -198,3 +198,33 @@ class MatchedKv1Control(unittest.TestCase):
         self.assertEqual(status(k * 1.0164, k * 1.0164), 'unverified')
         self.assertEqual(status(k, k * 1.002), 'unverified')
         self.assertEqual(status(float('nan'), k), 'not_evaluable')
+
+
+class RequiredControlCli(unittest.TestCase):
+    def cached_python(self, directory):
+        with open(os.path.join(directory, 'python_results.json'), 'w') as fh:
+            json.dump({'arms': {}, 'k_reference': {}}, fh)
+
+    def test_missing_rust_cannot_pass_a_required_control(self):
+        with tempfile.TemporaryDirectory() as directory:
+            self.cached_python(directory)
+            with open(os.path.join(directory, 'analysis.json'), 'w') as fh:
+                json.dump({'matched_kv1_control': {'status': 'verified'}, 'exit_code': 0}, fh)
+            with contextlib.redirect_stdout(io.StringIO()):
+                code = s.main(['validator', directory, '--reuse-python', '--require-matched-kv1'])
+            self.assertEqual(code, 1)
+            with open(os.path.join(directory, 'analysis.json')) as fh:
+                report = json.load(fh)
+            self.assertEqual(report['matched_kv1_control']['status'], 'not_evaluable')
+            self.assertEqual(report['exit_code'], 1)
+            self.assertIn('summary.csv', report['error'])
+
+    def test_python_only_mode_remains_available_without_required_control(self):
+        with tempfile.TemporaryDirectory() as directory:
+            self.cached_python(directory)
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(s.main(['validator', directory, '--reuse-python']), 0)
+
+
+if __name__ == '__main__':
+    unittest.main()
