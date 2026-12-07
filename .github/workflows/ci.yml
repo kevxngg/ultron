@@ -362,6 +362,10 @@ jobs:
           python-version: '3.12'
       - run: cargo run --release --example imposed_ap_release -- output/imposed_ap 2000 3 6000
       - run: python reference/validate_imposed_ap.py output/imposed_ap
+      - run: python -m pip install numpy==2.2.6
+      - run: python -m unittest test_spatial_release.ReproducesStudyL -v
+        env:
+          PYTHONPATH: reference
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
