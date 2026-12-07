@@ -124,9 +124,11 @@ errores en los validadores:
 Seis pruebas de regresión se escribieron y fallaron antes de las correcciones;
 después pasaron. La revisión independiente verificó los cambios. No se
 modificaron parámetros del modelo, ventanas de aceptación ni registros.
-La suite completa de Python se ejecutó después de las correcciones: 196
-pruebas, 193 correctas y 3 omitidas porque no estaba disponible la salida
-local de L. Los experimentos de L y los controles L de M siguen en el CI.
+La suite completa de Python se ejecutó con las referencias de L disponibles:
+196 pruebas correctas, sin omisiones. Inicialmente se omitían tres por falta
+de esos archivos. Al ejecutarlas contra los CSV reales del CI se corrigieron
+un nombre de archivo y dos columnas obsoletos en la prueba de traza de L;
+las tolerancias de 1e-12 permanecen intactas.
 Los intervalos completos deben leerse en los artefactos de la ejecución final,
 no en los JSON anteriores a esta corrección.
 
@@ -144,3 +146,6 @@ El seguimiento de Kv1 sigue reconocido como posterior al diagnóstico original.
 
 El CI ejecuta los 18 trabajos completos en los PR y en pushes a `main`.
 Se elimina la doble ejecución de cada actualización de una rama con PR abierto.
+El trabajo de L instala la misma versión fijada de NumPy y ejecuta las tres
+comprobaciones de referencia después de generar y validar sus CSV. Así se
+ejercitan aunque la suite general, ejecutada sin esos archivos, las omita.
