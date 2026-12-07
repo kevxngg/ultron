@@ -37,91 +37,128 @@ arm.onchange=t.oninput=render;render();
 
 
 
-// Organic illustrations are distinct from the quantitative study-M plots above.
-const c=document.querySelector('#scene'),ctx=c.getContext('2d');
+// Original atlas supplies illustrative material; animated positions are not solver output.
+const c=document.querySelector('#scene');
+const gl=c.getContext('webgl',{alpha:false,antialias:true,preserveDrawingBuffer:true});
 const buttons=[...document.querySelectorAll('[data-scene]')],motion=document.querySelector('#motion'),note=document.querySelector('#sceneNote');
-const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-const atlas=new Image(),tiles={},particles={};
-const keys=['atom','molecule','cell','synapse'];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)'),atlas=new Image();
+const keys=['atom','molecule','cell','synapse'],models={},tiles={};
 const frac=x=>x-Math.floor(x),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-let mode='cell',running=!reduce.matches,drag=null,panX=0,panY=0,last=0,clock=0,raf=0,entrance,ghost,visible=true;
+let mode='cell',running=!reduce.matches,drag=null,panX=0,panY=0,last=0,clock=0,raf=0,visible=true;
 const notes={
- atom:'Oxígeno · nube electrónica ilustrativa alrededor del núcleo. La densidad y su movimiento no proceden de una solución cuántica.',
- molecule:'Agua · representación de la forma angular H–O–H y su envolvente electrónica. La vibración está amplificada; no es una trayectoria molecular calculada.',
- cell:'Neurona · soma, núcleo, dendritas, axón y mitocondrias con textura orgánica. El recorrido luminoso es ilustrativo, no un registro de actividad de esta célula.',
- synapse:'Sinapsis · vesículas, hendidura y receptores. El movimiento del transmisor ilustra la liberación; las curvas de M, debajo, sí proceden del modelo.'
+ atom:'Oxígeno · nube volumétrica de partículas en movimiento alrededor del núcleo. Densidad y escalas ilustrativas; no es una solución cuántica ni una trayectoria electrónica.',
+ molecule:'Agua · las envolventes de H–O–H se desplazan y vibran en un volumen ilustrativo. La amplitud se amplifica para verla; no es dinámica molecular calculada.',
+ cell:'Neurona · frentes luminosos recorren las ramificaciones mientras el volumen cambia de perspectiva. La actividad y la profundidad son ilustrativas, no registros ni morfología reconstruida.',
+ synapse:'Sinapsis · vesículas móviles se acercan a la membrana y liberan partículas que cruzan la hendidura. El movimiento es educativo; las curvas de M, debajo, sí son datos del modelo.'
 };
-function choose(key,animate=false){
- entrance?.cancel();ghost?.remove();
- if(animate&&!reduce.matches&&tiles[mode]){
-  ghost=document.createElement('canvas');ghost.width=c.width;ghost.height=c.height;
-  ghost.getContext('2d').drawImage(c,0,0);ghost.setAttribute('aria-hidden','true');
-  c.parentElement.style.position='relative';
-  Object.assign(ghost.style,{position:'absolute',left:c.offsetLeft+'px',top:c.offsetTop+'px',width:c.clientWidth+'px',height:c.clientHeight+'px',margin:'0',pointerEvents:'none'});
-  c.parentElement.append(ghost);
- }
- mode=key;note.textContent=notes[key];c.setAttribute('aria-label',notes[key]);
- buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.scene===key)));
- draw();
- if(ghost){const old=ghost;entrance=old.animate([{opacity:1},{opacity:0}],{duration:240,easing:'cubic-bezier(.23,1,.32,1)'});entrance.finished.then(()=>old.remove()).catch(()=>old.remove());ghost=null;}
-}
+function choose(key){mode=key;note.textContent=gl?notes[key]:'Este navegador no ofrece WebGL: se muestra una ilustración fija. Las curvas científicas siguen disponibles.';c.setAttribute('aria-label',note.textContent);buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.scene===key)));draw();}
 function play(){motion.textContent=running?'Pausar':'Animar';motion.setAttribute('aria-pressed',String(running));}
 function schedule(){if(!raf&&running&&visible&&!document.hidden)raf=requestAnimationFrame(frame);}
-buttons.forEach(b=>b.onclick=()=>choose(b.dataset.scene,true));
+buttons.forEach(b=>b.onclick=()=>choose(b.dataset.scene));
 motion.onclick=()=>{running=!running;last=0;play();schedule();};
-reduce.addEventListener('change',e=>{if(e.matches){running=false;entrance?.cancel();play();draw();}});
+reduce.addEventListener('change',e=>{if(e.matches){running=false;play();draw();}});
 document.addEventListener('visibilitychange',()=>{last=0;schedule();});
 new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;last=0;schedule();}).observe(c);
 c.onpointerdown=e=>{if(e.pointerType==='touch')return;drag=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId);};
-c.onpointermove=e=>{if(!drag)return;panX=clamp(panX+(e.clientX-drag[0])*.12,-24,24);panY=clamp(panY+(e.clientY-drag[1])*.12,-18,18);drag=[e.clientX,e.clientY];draw();};
+c.onpointermove=e=>{if(!drag)return;panX=clamp(panX+(e.clientX-drag[0])*.008,-1.2,1.2);panY=clamp(panY+(e.clientY-drag[1])*.006,-.7,.7);drag=[e.clientX,e.clientY];draw();};
 c.onpointerup=c.onpointercancel=c.onlostpointercapture=()=>drag=null;
-c.onkeydown=e=>{const d={ArrowLeft:[-4,0],ArrowRight:[4,0],ArrowUp:[0,-4],ArrowDown:[0,4]}[e.key];if(!d)return;e.preventDefault();panX=clamp(panX+d[0],-24,24);panY=clamp(panY+d[1],-18,18);draw();};
+c.onkeydown=e=>{const d={ArrowLeft:[-.12,0],ArrowRight:[.12,0],ArrowUp:[0,-.1],ArrowDown:[0,.1]}[e.key];if(!d)return;e.preventDefault();panX=clamp(panX+d[0],-1.2,1.2);panY=clamp(panY+d[1],-.7,.7);draw();};
+let program;
+function shader(type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
+function makeProgram(vs,fs){const p=gl.createProgram();gl.attachShader(p,shader(gl.VERTEX_SHADER,vs));gl.attachShader(p,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p;}
+const vertex=`
+attribute vec3 aPosition;attribute vec3 aColor;attribute float aSize;attribute float aKind;
+uniform float uTime;uniform float uMode;uniform vec2 uView;uniform float uActors;
+varying vec3 vColor;varying float vAlpha;varying float vKind;
+void main(){
+ vec3 p=aPosition;float t=uTime;float pulse=0.;
+ if(uActors<.5){
+  if(uMode<.5){
+   float a=t*.32*(.45+length(p.xy)/230.);float co=cos(a),si=sin(a);
+   p.xz=mat2(co,-si,si,co)*p.xz;p.y+=5.*sin(t*.9+aKind*7.);
+  }else if(uMode<1.5){
+   float side=sign(p.x);float outer=smoothstep(45.,140.,abs(p.x));
+   p.x+=side*outer*16.*sin(t*2.3);p.y+=outer*12.*cos(t*2.3);
+   p.z+=8.*sin(t*1.4+aKind*5.);
+  }else if(uMode<2.5){
+   float d=length(p.xy-vec2(-70.,0.));float front=mod(t*125.,650.);
+   pulse=exp(-pow((d-front)/24.,2.));
+   p.z+=4.*sin(t*.8+p.x*.012+p.y*.009);
+  }else{p.z+=5.*sin(t*.7+p.y*.018+aKind*2.);}
+ }
+ float yaw=uView.x+(uMode<.5?0.:.3*sin(t*.4));
+ float pitch=uView.y+.10*sin(t*.3);
+ p.xz=mat2(cos(yaw),-sin(yaw),sin(yaw),cos(yaw))*p.xz;
+ p.yz=mat2(cos(pitch),-sin(pitch),sin(pitch),cos(pitch))*p.yz;
+ float perspective=760./(760.-p.z);
+ gl_Position=vec4(p.x*perspective/450.,p.y*perspective/280.,0.,1.);
+ gl_PointSize=aSize*perspective*(1.+pulse*.6);
+ vColor=aColor+vec3(.05,.25,.3)*pulse;
+ vAlpha=(.65+.12*sin(aKind*9.+t*.55)) +pulse*.25;
+ if(uActors>.5)vAlpha=.9;
+ vKind=uActors>.5?aKind:0.;
+}`;
+const fragment=`precision mediump float;varying vec3 vColor;varying float vAlpha;varying float vKind;
+void main(){vec2 q=gl_PointCoord*2.-1.;float r=length(q);if(r>1.)discard;
+ float alpha=exp(-r*r*3.5)*(1.-smoothstep(.65,1.,r));
+ if(vKind>1.5){float edge=.73+.025*sin(atan(q.y,q.x)*7.);alpha=.20*exp(-r*r*2.)+.75*exp(-pow((r-edge)/.09,2.));}
+ gl_FragColor=vec4(vColor,alpha*vAlpha);}`;
+function bind(buffer){
+ gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+ for(const [name,size,offset]of[['aPosition',3,0],['aColor',3,12],['aSize',1,24],['aKind',1,28]]){
+  const loc=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,32,offset);
+ }
+}
+if(gl){
+ program=makeProgram(vertex,fragment);gl.useProgram(program);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
+ gl.clearColor(.008,.025,.052,1);
+}else{running=false;motion.disabled=true;buttons.forEach(b=>b.disabled=true);}
 atlas.onload=()=>{
- const w=atlas.naturalWidth/2,h=atlas.naturalHeight/2;
+ if(!gl){const g=c.getContext('2d');g.drawImage(atlas,0,atlas.naturalHeight/2,atlas.naturalWidth/2,atlas.naturalHeight/2,0,0,900,560);return;}
  keys.forEach((key,k)=>{
   const tile=document.createElement('canvas');tile.width=768;tile.height=512;
-  const g=tile.getContext('2d',{willReadFrequently:true});
-  g.drawImage(atlas,(k%2)*w,Math.floor(k/2)*h,w,h,0,0,768,512);tiles[key]=tile;
-  const pixels=g.getImageData(0,0,768,512).data,ps=[];
-  // Fixed sampling: bright structure guides the moving light, rather than a grid.
-  for(let i=0;i<9500&&ps.length<620;i++){
-   const x=Math.floor(frac(i*.61803398875)*768),y=Math.floor(frac(i*.41421356237)*512),j=(y*768+x)*4;
-   if(pixels[j+1]>65+100*frac(i*.754877666))ps.push([x,y,frac(i*.324717957),frac(i*.569840291)]);
+  const g=tile.getContext('2d',{willReadFrequently:true});g.drawImage(atlas,k%2*atlas.naturalWidth/2,Math.floor(k/2)*atlas.naturalHeight/2,atlas.naturalWidth/2,atlas.naturalHeight/2,0,0,768,512);
+  tiles[key]=tile;const pixels=g.getImageData(0,0,768,512).data,points=[];
+  for(let y=0;y<512;y+=2)for(let x=0;x<768;x+=2){
+   const i=(y*768+x)*4,light=pixels[i+1]/255;if(light<.14)continue;
+   const seed=frac(Math.sin(x*127.1+y*311.7)*43758.5453),jitter=frac(Math.sin(seed*954.36)*13758.5453),xx=(x-384+(seed-.5)*2.8)*1.05,yy=(256-y+(jitter-.5)*2.8)*1.05;
+   let depth=(seed-.5)*30;
+   if(k===0)depth=(seed*2-1)*Math.sqrt(Math.max(0,195*195-xx*xx-yy*yy));
+   if(k===1){const cx=x<255?180:x>500?610:380,cy=x<255||x>500?345:180,r=cx===380?130:75;depth=(seed*2-1)*Math.sqrt(Math.max(0,r*r-(x-cx)**2-(y-cy)**2));}
+   if(k===2)depth+=(35*Math.sin(x*.013)*Math.sin(y*.017));
+   points.push(xx,yy,depth,pixels[i]/255,pixels[i+1]/255,pixels[i+2]/255,4.+light*2.8,seed);
   }
-  particles[key]=ps;
+  const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(points),gl.STATIC_DRAW);models[key]={buffer,count:points.length/8};
  });draw();
 };
-atlas.onerror=()=>{note.textContent=notes[mode]+' No se pudo cargar la ilustración. Las curvas del modelo siguen disponibles.';};
+atlas.onerror=()=>{running=false;play();motion.disabled=true;note.textContent='No se pudo cargar el material del visor. Las curvas científicas siguen disponibles.';};
 atlas.src='ultron-organic-atlas.png';
-function draw(){
- ctx.fillStyle='#020913';ctx.fillRect(0,0,900,560);
- const tile=tiles[mode];if(!tile){ctx.fillStyle='#a7d0dd';ctx.font='18px system-ui';ctx.fillText('Cargando la escala…',32,280);return;}
- const t=clock,dx=30+panX,dy=panY,scale=840/768;
- // Subtle continuous material deformation; no invented biological time scale.
- for(let y=0;y<512;y+=8){
-  const wave=reduce.matches?0:2.2*Math.sin(y*.022+t*.6)*Math.sin(t*.35);
-  ctx.drawImage(tile,0,y,768,Math.min(8,512-y),dx+wave,dy+y*scale,840,Math.min(8,512-y)*scale+.35);
- }
- ctx.globalCompositeOperation='screen';
- for(const [x,y,z,q] of particles[mode]){
-  const drift=reduce.matches?0:Math.sin(t*(.35+z*.25)+q*6.28);
-  const xx=dx+x*scale+drift*3+panX*(z-.5)*.2,yy=dy+y*scale+Math.cos(t*.4+q*9)*2;
-  ctx.globalAlpha=.12+.32*(.5+.5*Math.sin(t*1.4+q*12));ctx.fillStyle='#9cf5ff';
-  ctx.beginPath();ctx.arc(xx,yy,.55+z*.85,0,6.283);ctx.fill();
- }
+const actorBuffer=gl?gl.createBuffer():null;
+function actorData(t){
+ const a=[];const put=(x,y,z,size,kind=1)=>a.push((x-384)*1.05,(256-y)*1.05,z,.20,.85,1,size,kind);
  if(mode==='synapse'){
-  for(let i=0;i<24;i++){
-   const q=frac(t*.14+i*.618034),x=dx+(270+230*frac(i*.4142)+Math.sin(q*8+i)*17)*scale,y=dy+(282+q*84)*scale;
-   ctx.globalAlpha=.4*Math.sin(q*Math.PI);ctx.fillStyle='#a5fdff';ctx.beginPath();ctx.arc(x,y,1.4,0,6.283);ctx.fill();
+  for(let i=0;i<5;i++){
+   const p=frac(t*.19+i*.2),x=260+100*Math.sin(i*2.4),z=12*Math.sin(i);
+   if(p<.58)put(x,100+p/.58*168,z,38,2);
+   else for(let j=0;j<16;j++){const q=(p-.58)/.42;put(x+(j-7.5)*q*5+7*Math.sin(j*3+q*10),274+q*91,z+q*Math.sin(j*2)*24,4.5);}
   }
  }
- ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
- const vignette=ctx.createRadialGradient(450,270,190,450,280,520);vignette.addColorStop(0,'#02091300');vignette.addColorStop(1,'#020913cc');ctx.fillStyle=vignette;ctx.fillRect(0,0,900,560);
+ if(mode==='atom')for(let i=0;i<36;i++){
+  const p=frac(t*.12+i*.618034),angle=p*6.283,tilt=i*2.39996;
+  put(384+155*Math.cos(angle),256+145*Math.sin(angle)*Math.cos(tilt),145*Math.sin(angle)*Math.sin(tilt),3.8);
+ }
+ return new Float32Array(a);
 }
-function frame(now){
- raf=0;if(!running||!visible||document.hidden)return;
- if(!last||now-last>=32){clock+=last?Math.min(now-last,80)/1000:0;last=now;draw();}schedule();
+function draw(){
+ if(!gl)return;gl.viewport(0,0,c.width,c.height);gl.clear(gl.COLOR_BUFFER_BIT);
+ const model=models[mode];if(!model)return;
+ gl.useProgram(program);gl.uniform1f(gl.getUniformLocation(program,'uTime'),clock);gl.uniform1f(gl.getUniformLocation(program,'uMode'),keys.indexOf(mode));gl.uniform2f(gl.getUniformLocation(program,'uView'),panX,panY);
+ gl.uniform1f(gl.getUniformLocation(program,'uActors'),0);bind(model.buffer);gl.drawArrays(gl.POINTS,0,model.count);
+ const actors=actorData(clock);
+ if(actors.length){gl.bindBuffer(gl.ARRAY_BUFFER,actorBuffer);gl.bufferData(gl.ARRAY_BUFFER,actors,gl.DYNAMIC_DRAW);gl.uniform1f(gl.getUniformLocation(program,'uActors'),1);bind(actorBuffer);gl.drawArrays(gl.POINTS,0,actors.length/8);}
 }
+function frame(now){raf=0;if(!running||!visible||document.hidden)return;if(!last||now-last>=32){clock+=last?Math.min(now-last,80)/1000:0;last=now;draw();}schedule();}
+c.addEventListener('webglcontextlost',e=>{e.preventDefault();running=false;play();note.textContent='El contexto gráfico se perdió. Recarga para recuperar el visor; las curvas siguen disponibles.';});
 choose('cell');play();schedule();
 fetch('https://api.github.com/repos/kevxngg/ultron/releases/latest',{headers:{Accept:'application/vnd.github+json'}})
  .then(r=>{if(!r.ok)throw Error('release');return r.json();})
