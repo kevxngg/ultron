@@ -528,6 +528,12 @@ def ci(vals):
     return dict(lo=float(lo), hi=float(hi), n=len(good), missing=len(vals) - len(good))
 
 
+def ci_microseconds(interval_s):
+    """Convert report bounds only; internal time intervals remain in seconds."""
+    return {key: (None if value is None else value * 1e6) if key in ('lo', 'hi') else value
+            for key, value in interval_s.items()}
+
+
 def ap_peak():
     return AP_ONSET_S + vi.template_phases('cos')[0]
 
@@ -1139,7 +1145,7 @@ def validate(root, n_az=AZ_COUNT, n_l=L_COUNT, l_reference=L_PV_REFERENCE, boot=
     m3s = window_status(pvm, M3_SUPPORTED, M3_SAME)
     m3f = crosses(f['bootstrap']['pv_mean_ci'], M3_SUPPORTED + M3_SAME)
     decisions = dict(
-        M1=dict(rate_hw_us=None if hw_full is None else hw_full * 1e6, ci_us_binned=f['bootstrap']['rate_hw_ci_binned'],
+        M1=dict(rate_hw_us=None if hw_full is None else hw_full * 1e6, ci_us_binned=ci_microseconds(f['bootstrap']['rate_hw_ci_binned']),
                 rule_status=m1s, frontera=m1f, status=label(m1s, m1f, valid)),
         M2=dict(A_uM=fit_full['A_uM'], FWHM_us=fit_full['FWHM_us'], sigma_rise_us=fit_full['sigma_rise_us'],
                 sigma_fall_us=fit_full['sigma_fall_us'], rise_at_bound=fit_full['rise_at_bound'], r2=fit_full['r2'],
