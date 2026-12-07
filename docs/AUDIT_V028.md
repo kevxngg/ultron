@@ -103,3 +103,34 @@ corrección de fidelidad fisiológica sigue siendo trabajo pendiente.
 El usuario retiró el visor y la animación del alcance de la versión. Se eliminan
 del README y del código publicado. La versión conserva los experimentos,
 validadores, resultados y documentación científica de M y N.
+
+## Correcciones de la revisión final
+
+La revisión independiente detectó dos omisiones en los validadores:
+
+- N podía devolver salida 0 sin `summary.csv` aunque se exigiera
+  `--require-matched-kv1`. Ahora esa combinación falla antes de simular,
+  escribe `not_evaluable` y salida 1, y reemplaza cualquier informe anterior.
+  El modo de cálculo sólo Python sigue disponible sin la bandera estricta.
+- M calculaba el bootstrap equivalente sólo para los seis brazos principales,
+  dejando sin IC de FWHM siete atribuciones registradas. Ahora aplica los
+  mismos primeros 200 remuestreos a todos los extremos de las comparaciones,
+  conservando el emparejamiento y los ajustes simétricos originales.
+
+Cuatro pruebas de regresión se escribieron y fallaron antes de las correcciones;
+después pasaron. La revisión independiente verificó los cambios. No se
+modificaron parámetros del modelo, ventanas de aceptación ni registros.
+La suite completa de Python se ejecutó después de las correcciones: 194
+pruebas, 191 correctas y 3 omitidas porque no estaba disponible la salida
+local de L. Los experimentos de L y los controles L de M siguen en el CI.
+Los intervalos completos deben leerse en los artefactos de la ejecución final,
+no en los JSON anteriores a esta corrección.
+
+La auditoría mecánica `prereg.sh audit` de M, N y el seguimiento Kv1 pasa
+integridad y cronología frente al informe de versión. Git for Windows requiere
+normalizar `C:/...` a `/c/...` al obtener la raíz; el wrapper usado para ello
+es externo al repositorio y no modifica la herramienta ni los registros.
+El seguimiento de Kv1 sigue reconocido como posterior al diagnóstico original.
+
+El CI ejecuta los 18 trabajos completos en los PR y en pushes a `main`.
+Se elimina la doble ejecución de cada actualización de una rama con PR abierto.
