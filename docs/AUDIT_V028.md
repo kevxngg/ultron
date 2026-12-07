@@ -98,10 +98,8 @@ lenguajes). Localiza la diferencia en el protocolo de calibración de Kv1,
 no demuestra que la cinética compartida sea biológicamente correcta. La
 corrección de fidelidad fisiológica sigue siendo trabajo pendiente.
 
-## Observatorio
+## Alcance de la publicación
 
-El visor separa las curvas de M de las representaciones educativas. El aspecto
-orgánico, el movimiento y las escalas visuales no son una simulación cuántica,
-dinámica molecular ni reconstrucción microscópica. Las futuras incorporaciones
-deben añadir datos y procedencia junto a su representación, sin confundir
-detalle visual con validación biológica.
+El usuario retiró el visor y la animación del alcance de la versión. Se eliminan
+del README y del código publicado. La versión conserva los experimentos,
+validadores, resultados y documentación científica de M y N.
