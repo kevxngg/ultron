@@ -939,6 +939,13 @@ def main(argv):
                 json.dump({'error': str(e)}, fh, indent=2)
             print('MALFORMED INPUT: %s' % e)
             return 1
+    elif require_matched:
+        error = '--require-matched-kv1 needs summary.csv for independent Rust/Python verification'
+        with open(os.path.join(d, 'analysis.json'), 'w') as fh:
+            json.dump({'error': error, 'matched_kv1_control': {'status': 'not_evaluable'},
+                       'exit_code': 1}, fh, indent=2)
+        print(error)
+        return 1
     pr = os.path.join(d, 'python_results.json')
     if reuse and os.path.isfile(pr):
         with open(pr) as fh:
