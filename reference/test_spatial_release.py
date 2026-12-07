@@ -235,5 +235,40 @@ class Rules(unittest.TestCase):
         self.assertEqual(m.label('supported', False, False), 'unverified')
 
 
+class AttributionFitCoverage(unittest.TestCase):
+    def test_bootstrap_tasks_cover_every_registered_attribution_in_order(self):
+        res = {}
+        for i, arm in enumerate(m.POINT_FIT_ARMS):
+            res[arm] = dict(rate_series=[i, i + 1, i + 2], rate={'t_peak': .001},
+                            binned={'rate': [i + 3, i + 4, i + 5], 't_peak': .001},
+                            boot={'rates': [[i + 6, i + 7, i + 8], [i + 9, i + 10, i + 11]],
+                                  't_peaks': [.0011, .0012]})
+        tasks = {task[0]: task for task in m.equivalent_fit_tasks(res, 2)}
+        for arm in {a for pair in m.ATTRIBUTION for a in pair[:2]}:
+            task = tasks['boot_' + arm]
+            np.testing.assert_array_equal(task[1][:, 0], res[arm]['binned']['rate'])
+            np.testing.assert_array_equal(task[1][:, 1:], np.array(res[arm]['boot']['rates']).T)
+            self.assertEqual(task[2], [.001, .0011, .0012])
+            self.assertTrue(task[5])
+
+    def test_all_attribution_intervals_preserve_paired_replicates(self):
+        fits = {'two_sided_point': [], 'symmetric_point': []}
+        for i, arm in enumerate(m.POINT_FIT_ARMS):
+            fits['two_sided_point'].append({'best': {'A_uM': 30., 'FWHM_us': 100. + i}})
+            fits['boot_' + arm] = [dict(best=dict(A_uM=30., FWHM_us=100. + i, converged=True))]
+            fits['boot_' + arm] += [dict(best=dict(A_uM=30., FWHM_us=100. + i + shift,
+                                                   converged=True)) for shift in (1., 3., 2.)]
+        fits['symmetric_point'] = [{'best': {}} for _ in m.FIT_ARMS]
+        eq = m.equivalent_fit_results(fits)
+        for arm, reference, paired in m.ATTRIBUTION:
+            self.assertIsNotNone(eq[arm]['ci_FWHM_us']['lo'])
+            diffs = [a - b for a, b in zip(eq[arm]['boot_FWHM_us'], eq[reference]['boot_FWHM_us'])]
+            interval = m.ci(diffs)
+            if paired:
+                want = m.POINT_FIT_ARMS.index(arm) - m.POINT_FIT_ARMS.index(reference)
+                self.assertEqual(interval['lo'], want)
+                self.assertEqual(interval['hi'], want)
+
+
 if __name__ == '__main__':
     unittest.main()
