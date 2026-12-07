@@ -352,3 +352,23 @@ distinta coinciden en el mismo semiancho cuando heredan esos datos.
 Consecuencia: el siguiente estudio de la etapa 1 deberá modelar la
 resistencia en serie de los registros de calibración. Mientras tanto, la
 etapa 2 sigue con el PA impuesto.
+
+## v0.28 — Reproducción de M y N y diagnóstico de Kv1
+
+El CI 47718581061 completa los 18 trabajos. M reproduce sus salidas entre
+implementaciones; sus hipótesis M2 y M3 no están apoyadas: Ca equivalente
+33,376 µM y liberación por sitio de 1,46664 % (IC 95 % 1,39289–1,54183 %).
+El ajuste equivalente alcanza el límite de subida, por lo que no debe
+interpretarse como identificación única de una forma de calcio.
+
+N pasa reproducción Rust/Python y refinamiento temporal, pero el ideal
+original no reproduce K al 1 %: 730,872 frente a 719,092 µs (1,63825 %).
+Sus conclusiones N1–N4 siguen sin verificar. El seguimiento registrado
+e058a21 comparte la escala temporal de Kv1 de K y obtiene 719,085 µs
+en ambos lenguajes: error de 0,00088 % frente a K, con el límite intacto.
+No se ajusta la escala al ancho; procede del protocolo analítico de K.
+
+Es un diagnóstico de consistencia entre protocolos del modelo, no una
+validación de la cinética biológica. Se conservan los resultados originales
+y se necesita un nuevo estudio con calibraciones experimentalmente
+comparables. Evidencia, cifras y límites en [AUDIT_V028.md](AUDIT_V028.md).
