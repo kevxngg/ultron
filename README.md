@@ -20,7 +20,7 @@ hipótesis y especulación ([propósito y criterios](docs/VISION.md)). Cada
 mecanismo parte de ecuaciones y parámetros publicados con unidades SI (los que
 faltan se declaran como hipótesis) y se verifica de forma independiente antes
 de construir encima. El motor está escrito en Rust;
-validadores en Python sin dependencias vuelven a leer los datos que produce y
+validadores independientes en Python vuelven a leer los datos que produce y
 recalculan balances de masa, carga, ATP y energía.
 
 
@@ -30,9 +30,16 @@ recalculan balances de masa, carga, ATP y energía.
 
 Explora el átomo de oxígeno, la molécula de agua, una neurona y una
 sinapsis en el [visor interactivo](https://kevxngg.github.io/ultron/).
-Arrastra para girar, pausa la animación o recorre los datos verificados
+Explora la profundidad ilustrativa, pausa la animación o recorre los datos verificados
 de calcio y liberación del estudio M. El visor identifica por separado
-los esquemas educativos y las curvas de la simulación.
+las ilustraciones conceptuales generadas con IA y las curvas de la simulación.
+Las texturas orgánicas, los filamentos y el movimiento amplificado son educativos;
+no son reconstrucciones microscópicas ni trayectorias calculadas de átomos.
+
+La [v0.28.0](docs/releases/v0.28.0.md) completa la reproducción independiente
+de M y N. El control adicional de Kv1 pasa el límite intacto del 1 %; el N
+original conserva su discrepancia de 1,64 % y sus conclusiones sin verificar.
+Véanse las cifras y los resultados negativos de M en la [auditoría](docs/AUDIT_V028.md).
 
 ## Dónde está el programa
 
