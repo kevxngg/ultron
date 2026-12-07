@@ -235,6 +235,22 @@ class Rules(unittest.TestCase):
         self.assertEqual(m.label('supported', False, False), 'unverified')
 
 
+class UnitReporting(unittest.TestCase):
+    def test_microsecond_interval_converts_values_without_changing_seconds(self):
+        seconds = m.ci([170e-6, 180e-6, 190e-6])
+        original = dict(seconds)
+        reported = m.ci_microseconds(seconds)
+        self.assertAlmostEqual(reported['lo'], 170.5, delta=1e-9)
+        self.assertAlmostEqual(reported['hi'], 189.5, delta=1e-9)
+        self.assertEqual(reported['n'], 3)
+        self.assertEqual(reported['missing'], 0)
+        self.assertEqual(seconds, original)
+
+    def test_unavailable_interval_keeps_null_bounds_and_counts(self):
+        seconds = m.ci([None, float('nan')])
+        self.assertEqual(m.ci_microseconds(seconds), {'lo': None, 'hi': None, 'n': 0, 'missing': 2})
+
+
 class AttributionFitCoverage(unittest.TestCase):
     def test_bootstrap_tasks_cover_every_registered_attribution_in_order(self):
         res = {}
