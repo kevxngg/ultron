@@ -60,3 +60,48 @@ diez, incluida la pinza ideal. La comparación con K exige el mismo paso
 en la fase del pico (10 ns). La prueba de regresión compara ambas
 implementaciones a esa resolución. Los casos históricos conservan
 su integrador original.
+
+## Cierre de la verificación de M y N
+
+Evidencia reproducible: [CI 47718581061](https://github.com/kevxngg/ultron/actions/runs/47718581061),
+18 trabajos completados sin fallos, 326 pruebas Rust y 190 pruebas Python
+(también ejecutadas en Python 3.10). Los artefactos `spatial-release-evidence`
+y `series-resistance-evidence` contienen los CSV y los JSON de análisis.
+
+M conserva 2000 zonas activas por brazo estocástico y sus semillas registradas.
+La verificación independiente pasa. M1 obtiene un ancho de tasa de 180,147 µs
+(`same_order`). M2 obtiene Ca equivalente de 33,376 µM, FWHM 128,276 µs y
+R² = 0,90935; el ajuste alcanza el límite de subida de 69 µs y la hipótesis
+es `not_supported`. M3 obtiene liberación por sitio de 1,46664 %
+(IC 95 %: 1,39289–1,54183 %), también `not_supported`.
+
+N coincide entre Rust y Python y pasa el control de paso: el ancho central
+cambia 5,52·10⁻⁹ en términos relativos al reducir el paso. Sin embargo, el
+ideal original da 730,872052 µs frente a 719,0915 µs de K: 1,63825 %.
+El criterio original de ≤1 % falla y las conclusiones N1–N4 permanecen
+`unverified`. No se eleva el límite ni se reemplaza retrospectivamente el
+brazo original.
+
+El seguimiento registrado en `v0.28-kv1-matched-control.md`, commit e058a21,
+comparte la calibración analítica de Kv1 de K sin ajustar al ancho deseado:
+
+| Magnitud | Resultado |
+|---|---:|
+| Ancho Rust | 719,085175867 µs |
+| Ancho Python | 719,085171679 µs |
+| Error Rust frente a K | 0,000879462 % |
+| Error Python frente a K | 0,000880044 % |
+| Error Rust frente a Python | 0,000000582410 % |
+
+El control adicional pasa sus límites intactos (1 % frente a K y 0,1 % entre
+lenguajes). Localiza la diferencia en el protocolo de calibración de Kv1,
+no demuestra que la cinética compartida sea biológicamente correcta. La
+corrección de fidelidad fisiológica sigue siendo trabajo pendiente.
+
+## Observatorio
+
+El visor separa las curvas de M de las representaciones educativas. El aspecto
+orgánico, el movimiento y las escalas visuales no son una simulación cuántica,
+dinámica molecular ni reconstrucción microscópica. Las futuras incorporaciones
+deben añadir datos y procedencia junto a su representación, sin confundir
+detalle visual con validación biológica.
