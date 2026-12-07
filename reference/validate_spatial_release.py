@@ -171,9 +171,9 @@ AMBIGUITIES = [
     'equilibrium at 10 nM, no refill, RK4 at the data dt with Ca at t, t+dt/2, t+dt. Where Ca equals 10 nM '
     'exactly in floating point the RK4 step is applied as its exact linear propagator (identical up to '
     'rounding).',
-    'Point fits are also run for the arms of the attribution list (hexN, hex18_pcd, random_full, ring_full, '
-    'overlap*, jitter50) so their FWHM differences have point values; bootstrap fits only for the six '
-    'registered arms, so FWHM-difference CIs exist only for pairs of those.',
+    'Two-sided point and bootstrap fits also cover every endpoint of the attribution list (hexN, hex18_pcd, '
+    'random_full, ring_full, overlap*, jitter50), preserving the same first 200 resampling lists so every '
+    'registered FWHM difference has its bootstrap CI. Symmetric fits remain limited to the six primary arms.',
     'Frontera: the 95 % CI strictly contains a window limit (M2: either the A or the FWHM CI). '
     'M3 same_order window is [0.19/3, 0.57] exactly as L1.',
     'Validity also checks summary.csv against the recomputation (pv_mean 1e-9, rate_hw_s 0.5 us, delays 1 dt, '
@@ -989,6 +989,41 @@ def check_summary(root, res, data, seeds_of, problems):
     return {a: float(by[a]['fallback_sensors']) for a in by}
 
 
+def equivalent_fit_tasks(res, fit_boot):
+    """Fit the registered primary arms and every endpoint of an attribution pair.
+
+    The per-arm bootstrap rows already share the registered resampling indices;
+    keep their order so later differences retain the paired covariance.
+    """
+    full_res = np.array([res[a]['rate_series'] for a in POINT_FIT_ARMS]).T
+    tp = [res[a]['rate']['t_peak'] for a in POINT_FIT_ARMS]
+    sym = np.array([res[a]['rate_series'] for a in FIT_ARMS]).T
+    tasks = [('two_sided_point', full_res, tp, 1e-6, 1, True),
+             ('symmetric_point', sym, [res[a]['rate']['t_peak'] for a in FIT_ARMS], 1e-6, 1, False)]
+    stride = int(round(MARK_STRIDE_S / 1e-6))
+    for a in POINT_FIT_ARMS:
+        b = res[a]
+        cols = [b['binned']['rate']] + [b['boot']['rates'][i] for i in range(fit_boot)]
+        tps = [b['binned']['t_peak']] + b['boot']['t_peaks'][:fit_boot]
+        tasks.append((f'boot_{a}', np.array(cols).T, tps, 1e-6, stride, True))
+    return tasks
+
+
+def equivalent_fit_results(fits):
+    eq = {a: dict(two_sided=fits['two_sided_point'][i]) for i, a in enumerate(POINT_FIT_ARMS)}
+    for i, a in enumerate(FIT_ARMS):
+        eq[a]['symmetric'] = fits['symmetric_point'][i]
+    for a in POINT_FIT_ARMS:
+        bt = fits[f'boot_{a}']
+        eq[a]['two_sided_binned'] = bt[0]['best']
+        eq[a]['boot_A_uM'] = [r['best']['A_uM'] for r in bt[1:]]
+        eq[a]['boot_FWHM_us'] = [r['best']['FWHM_us'] for r in bt[1:]]
+        eq[a]['ci_A_uM'] = ci(eq[a]['boot_A_uM'])
+        eq[a]['ci_FWHM_us'] = ci(eq[a]['boot_FWHM_us'])
+        eq[a]['boot_not_converged'] = sum(not r['best']['converged'] for r in bt[1:])
+    return eq
+
+
 # ---------------------------------------------------------------- main validation
 def validate(root, n_az=AZ_COUNT, n_l=L_COUNT, l_reference=L_PV_REFERENCE, boot=BOOT, fit_boot=FIT_BOOT,
              workers=None):
@@ -1036,36 +1071,14 @@ def validate(root, n_az=AZ_COUNT, n_l=L_COUNT, l_reference=L_PV_REFERENCE, boot=
 
     # equivalent Ca2+ fits (parallel)
     t = time.time()
-    tasks = []
-    full_res = np.array([res[a]['rate_series'] for a in POINT_FIT_ARMS]).T
-    tp = [res[a]['rate']['t_peak'] for a in POINT_FIT_ARMS]
-    tasks.append(('two_sided_point', full_res, tp, 1e-6, 1, True))
-    sym = np.array([res[a]['rate_series'] for a in FIT_ARMS]).T
-    tasks.append(('symmetric_point', sym, [res[a]['rate']['t_peak'] for a in FIT_ARMS], 1e-6, 1, False))
-    stride = int(round(MARK_STRIDE_S / 1e-6))
-    for a in FIT_ARMS:
-        b = res[a]
-        cols = [b['binned']['rate']] + [b['boot']['rates'][i] for i in range(fit_boot)]
-        tps = [b['binned']['t_peak']] + b['boot']['t_peaks'][:fit_boot]
-        tasks.append((f'boot_{a}', np.array(cols).T, tps, 1e-6, stride, True))
+    tasks = equivalent_fit_tasks(res, fit_boot)
     fits = {}
     with ProcessPoolExecutor(max_workers=min(workers, len(tasks))) as ex:
         for name, out, secs in ex.map(fit_task, tasks):
             fits[name] = out
             timings[f'fit_{name}_s'] = secs
     timings['fits_wall_s'] = time.time() - t
-    eq = {}
-    for i, a in enumerate(POINT_FIT_ARMS):
-        eq[a] = dict(two_sided=fits['two_sided_point'][i])
-    for i, a in enumerate(FIT_ARMS):
-        eq[a]['symmetric'] = fits['symmetric_point'][i]
-        bt = fits[f'boot_{a}']
-        eq[a]['two_sided_binned'] = bt[0]['best']
-        eq[a]['boot_A_uM'] = [r['best']['A_uM'] for r in bt[1:]]
-        eq[a]['boot_FWHM_us'] = [r['best']['FWHM_us'] for r in bt[1:]]
-        eq[a]['ci_A_uM'] = ci(eq[a]['boot_A_uM'])
-        eq[a]['ci_FWHM_us'] = ci(eq[a]['boot_FWHM_us'])
-        eq[a]['boot_not_converged'] = sum(not r['best']['converged'] for r in bt[1:])
+    eq = equivalent_fit_results(fits)
 
     # per-arm report
     arms_out = {}
