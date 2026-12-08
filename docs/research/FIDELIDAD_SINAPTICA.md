@@ -190,6 +190,28 @@ auditoría.
   (U-2026-020). La etapa sigue abierta: el siguiente registro probará una
   población de distancias canal–sensor independiente antes de tocar la
   cinética del canal.
+- **Etapa 2, estudio M** ([resultados](../SPATIAL_RELEASE.md), verificado):
+  - M1 (semiancho de la liberación): 180 µs, `same_order`.
+  - M2 (Ca²⁺ equivalente): 33 µM y 128 µs, `not_supported`.
+  - M3 (Pv): 0,015, `not_supported`.
+
+  Lectura:
+  - La geometría no cambia la duración del Ca²⁺ local.
+  - La asincronía entre zonas reproduce la duración equivalente, pero no la
+    dosis (U-2026-022).
+  - El parámetro más influyente sin fijar es la corriente unitaria durante
+    el PA.
+- **Etapa 1, estudio N** ([resultados](../SERIES_RESISTANCE.md),
+  `unverified`): con la Rs de los registros de calibración, la dV/dt queda en
+  1115 V/s (medida 1108) y el semiancho en 489 µs.
+  - La Rs alarga, no acorta, la subida aparente del Kv3 en este modelo
+    (U-2026-023).
+  - El control ideal falla por el protocolo de calibración del Kv1
+    (U-2026-024).
+  - El TEA (+28 % frente a +68 %) indica que el Kv3 pesa demasiado poco en el
+    PA.
+  - Siguiente registro: cinéticas de Kv3 de parches y protocolos de
+    calibración idénticos.
 
 ## 3. Huecos de la literatura
 

@@ -28,8 +28,10 @@ sujetas a la revisión de las salidas, criterios registrados y CI.
   para el bootstrap registrado. Las tasas y las semillas son las mismas.
   Los jobs que importan el validador instalan la versión fijada de NumPy.
 - N busca una raíz local alrededor de la iteración actual antes de ampliar
-  el intervalo, tal como exige el registro. El método anterior podía
-  descartar una solución local al inspeccionar sólo un extremo lejano.
+  el intervalo. **Es una desviación del registro**, que pedía bisección
+  geométrica sobre todo el intervalo (corregido; ver abajo). El método
+  anterior podía descartar una solución local al inspeccionar sólo un
+  extremo lejano.
 - La salida Python recuperada de N pasó el control de paso, pero el ancho
   de la espiga ideal difirió del control K en 1,64 %, frente al máximo
   registrado de 1 %. Esta comparación debe revisarse con las salidas
@@ -54,9 +56,10 @@ Esto localiza la discrepancia en la calibración de Kv1 dentro del modelo.
 No reemplaza el brazo ideal preregistrado ni cambia el límite. El N
 original sigue sin verificar en este control.
 
-Se resolvió además una diferencia de programación entre los registros
-de sodio de Rust y Python: en N se subdivide el primer milisegundo por
-diez, incluida la pinza ideal. La comparación con K exige el mismo paso
+Se resolvió además una diferencia entre los registros de sodio de Rust y
+Python: en N se subdivide el primer milisegundo por diez, incluida la pinza
+ideal. **Es una desviación del paso registrado** (1·10⁻⁷ s), necesaria
+porque RK4 a ese paso es inestable para la cadena de Na⁺ a −100 mV. La comparación con K exige el mismo paso
 en la fase del pico (10 ns). La prueba de regresión compara ambas
 implementaciones a esa resolución. Los casos históricos conservan
 su integrador original.
@@ -149,3 +152,23 @@ Se elimina la doble ejecución de cada actualización de una rama con PR abierto
 El trabajo de L instala la misma versión fijada de NumPy y ejecuta las tres
 comprobaciones de referencia después de generar y validar sus CSV. Así se
 ejercitan aunque la suite general, ejecutada sin esos archivos, las omita.
+
+## Correcciones de la revisión posterior (Claude)
+
+- **Desviaciones de N.** La búsqueda local de raíces y el paso de 10 ns del
+  Na⁺ son desviaciones del registro congelado, no exigencias suyas. Se
+  declaran en [SERIES_RESISTANCE.md](SERIES_RESISTANCE.md), que publica los
+  valores de todos los brazos (N1 489 µs, N2 2,93, N3 0,96 y N4 +28 %), como
+  pedía el registro aunque el estudio quede `unverified`.
+- **Seguimiento de Kv1 (e058a21).** Se registró después de conocer el
+  diagnóstico y su resultado, así que su «pasa» no es evidencia
+  independiente. Su commit no lleva el prefijo `prereg-freeze:` de la
+  convención. El archivo no se edita.
+- **Documentación que faltaba.** [SPATIAL_RELEASE.md](SPATIAL_RELEASE.md)
+  recoge los resultados completos de M, las atribuciones, la desviación 1
+  (sensor de reserva, citada desde `src/active_zone.rs`) y la comparación de
+  las predicciones registradas.
+- **DISCOVERIES.** U-2026-022 a U-2026-024: la asincronía alarga la
+  liberación pero no aporta Ca²⁺; la Rs alarga la subida aparente del Kv3 en
+  este modelo; y el protocolo de calibración del Kv1 mueve el semiancho un
+  1,6 %. `rs_high` queda marcado como mal condicionado.

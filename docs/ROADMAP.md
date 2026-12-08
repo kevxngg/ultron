@@ -39,6 +39,18 @@ estudio K: espiga con dos compartimentos y canales de rata en célula entera.
 Su resultado: 719 µs, igual que con un compartimento, porque las cinéticas y
 corrientes de célula entera arrastran errores de pinza
 ([TWO_COMPARTMENT_SPIKE.md](TWO_COMPARTMENT_SPIKE.md)).
+v0.28, estudio M ([SPATIAL_RELEASE.md](SPATIAL_RELEASE.md)): la geometría
+medida de canales y sensores cambia la Pv (0,015) pero no la duración. Solo
+la asincronía entre zonas alarga la liberación, y el Ca²⁺ por PA sigue
+≈ 2,5 veces corto.
+v0.28, estudio N ([SERIES_RESISTANCE.md](SERIES_RESISTANCE.md),
+`unverified`): modelar la resistencia en serie de las calibraciones lleva la
+dV/dt a la medida y el semiancho a 489 µs. El TEA delata un reparto Kv3/Kv1
+erróneo.
+Siguiente: (1) Kv3 con cinética de parches y el mismo protocolo de
+calibración en todos los estudios, con TEA como validación registrada;
+(2) corriente unitaria y canales abiertos por PA como fuente del déficit de
+Ca²⁺; (3) solo después, plasticidad desde mecanismos bioquímicos.
 
 ## Estado de v0.26.0
 
