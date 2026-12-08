@@ -401,12 +401,12 @@ Lectura:
    forma equivalente no está identificada de forma única.
 
 Antecedentes:
-- La reconstrucción de Kochubey supone un Ca²⁺ común a todos los sitios. Que
-  la asincronía y la heterogeneidad de sitios distorsionen ese tipo de
-  inversión se ha discutido para la deconvolución (Meinrenken 2003; Wölfel
-  2007).
-- Lo nuevo aquí es cuantificar en un mismo modelo que la duración se puede
-  reproducir pero la dosis no.
+- La reconstrucción de Kochubey supone un Ca²⁺ común a todos los sitios. No
+  he comprobado en la literatura si ya se ha cuantificado cómo la
+  asincronía entre zonas distorsiona esa inversión; queda como búsqueda
+  pendiente.
+- Lo propio de este resultado es mostrar en un mismo modelo que la duración
+  equivalente se puede reproducir pero la dosis no.
 - Estado: fenómeno del modelo, no un descubrimiento biológico. Para
   contrastarlo hace falta una medida independiente de la asincronía de
   llegada del PA entre zonas activas.
