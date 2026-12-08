@@ -372,3 +372,80 @@ Es un diagnóstico de consistencia entre protocolos del modelo, no una
 validación de la cinética biológica. Se conservan los resultados originales
 y se necesita un nuevo estudio con calibraciones experimentalmente
 comparables. Evidencia, cifras y límites en [AUDIT_V028.md](AUDIT_V028.md).
+
+### U-2026-022  En la población de zonas activas, solo la asincronía alarga la liberación; no aporta el Ca²⁺ que falta
+Tipo: resultado negativo con hallazgo de reconstrucción · Nivel: 2 · Versión: v0.28.0
+Qué se vio: estudio M, registrado (19de8d9) y verificado por un validador
+independiente ([SPATIAL_RELEASE.md](SPATIAL_RELEASE.md)). El modelo tiene
+2000 zonas por brazo, con la geometría de Nakamura 2015 y el PA medido
+impuesto.
+
+- **Geometría:** número de canales, PCD, disposición, distancias de
+  Meinrenken y solapamiento cambian la Pv (0,0065–0,0254), pero no la
+  duración. El Ca²⁺ de cada sensor dura ≈ 79 µs y el semiancho de la tasa
+  poblacional queda en 168–208 µs.
+- **Asincronía:** solo un desfase entre zonas (σ = 100 µs, hipotético) lleva
+  el semiancho de r(t) a 374 µs y el FWHM del Ca²⁺ equivalente de Kochubey a
+  375 µs, ambos en las ventanas medidas. Pero la amplitud equivalente cae a
+  12,9 µM, frente a 35 µM.
+- **Indicador de dosis:** A·FWHM vale 4,3 µM·ms en `full` y 4,8 µM·ms con
+  asincronía, frente a 11,2 µM·ms en la referencia.
+
+Lectura:
+1. En el modelo, el FWHM equivalente lo fija la asincronía de la población,
+   no la duración del Ca²⁺ en un sensor. Por tanto, los 320 µs de Kochubey no
+   restringen por sí solos la cinética local.
+2. El déficit es de cantidad de Ca²⁺ por PA (≈ 2,5 veces), no de forma
+   temporal.
+3. La subida del ajuste queda en su límite (69 µs) y R² = 0,91, así que la
+   forma equivalente no está identificada de forma única.
+
+Antecedentes:
+- La reconstrucción de Kochubey supone un Ca²⁺ común a todos los sitios. Que
+  la asincronía y la heterogeneidad de sitios distorsionen ese tipo de
+  inversión se ha discutido para la deconvolución (Meinrenken 2003; Wölfel
+  2007).
+- Lo nuevo aquí es cuantificar en un mismo modelo que la duración se puede
+  reproducir pero la dosis no.
+- Estado: fenómeno del modelo, no un descubrimiento biológico. Para
+  contrastarlo hace falta una medida independiente de la asincronía de
+  llegada del PA entre zonas activas.
+
+### U-2026-023  La resistencia en serie alarga la subida aparente del Kv3 en el modelo de dos compartimentos
+Tipo: resultado contrario a la predicción · Nivel: 1 · Versión: v0.28.0
+Qué se vio: estudio N ([SERIES_RESISTANCE.md](SERIES_RESISTANCE.md)).
+
+- **Predicción:** se había predicho, a partir de la literatura y de una
+  simulación exploratoria de un compartimento con el Kv3 de Yang 2014, que la
+  Rs residual acorta la subida aparente de una corriente de K⁺ sostenida, de
+  modo que el Kv3 verdadero sería más lento.
+- **Resultado:** con el Kv3 del estudio K (τ con la forma de Wang 1998
+  escalada), ocurre lo contrario. A Rs_res 2,1 MΩ y κ fijo, la subida
+  aparente a +40 mV pasa de 500 a 644 µs. Al recalibrar, κ3 cambia solo un
+  0,96×.
+- **Causa probable:** la caída I·Rs deja la membrana cerca de +12 mV, donde
+  esa τ es unas 3 veces mayor.
+
+Lectura: la dirección del sesgo de la Rs depende de la dependencia de τ con
+el voltaje, que no está medida en el cáliz. Corregir la Rs no puede, por sí
+solo, acelerar el Kv3 del modelo. Estado: comportamiento del modelo,
+reproducido en Rust y en Python. No es un hallazgo biológico.
+
+### U-2026-024  Dos protocolos de calibración del Kv1 que deberían ser equivalentes cambian el semiancho un 1,6 %
+Tipo: defecto de registro · Nivel: 1 · Versión: v0.28.0
+Qué se vio: estudio N. El brazo `ideal` reproduce P_Na, P_Kv3 y κ3 de K
+(≤ 3·10⁻⁵).
+
+- **κ1:** sale 1,252 en lugar de 1,159, porque N mide la subida de 2 ms en la
+  corriente registrada en el cáliz, con el heminodo detrás de R_ax. K la
+  calcula con la compuerta a voltaje fijo.
+- **Semiancho:** 731 µs frente a 719 µs (1,64 %), por encima del 1 %
+  registrado, así que N1–N4 quedan `unverified`.
+- **Seguimiento:** el de e058a21, registrado después de este diagnóstico,
+  confirma que igualar κ1 devuelve 719,085 µs.
+
+Lectura: en este terminal, el semiancho es sensible a cómo se define la
+«subida» del Kv1 (dónde se mide y frente a qué referencia). Además, en
+`rs_high` la subida del Kv1 salta de forma discontinua con κ1. Los futuros
+registros deben fijar la definición operativa de cada dato cinético, junto
+con el lugar del registro.
