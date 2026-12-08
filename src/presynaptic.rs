@@ -217,6 +217,37 @@ pub struct SensorParameters {
     pub b: f64,
     pub f: f64,
     pub l_plus_s: f64,
+    /// Extra fusion rate from the fully bound state only (five-site model of
+    /// Schneggenburger & Neher 2000 / Kochubey et al. 2009); 0 for Lou 2005.
+    pub fusion_full_s: f64,
+}
+
+impl SensorParameters {
+    /// Kochubey, Han & Schneggenburger 2009 (J Physiol 587:3009, PMC2718258,
+    /// Fig. 6 legend), P12-15 rat calyx, 21-24 deg C: kon 1.15e8 /M/s,
+    /// koff 7900 /s, b 0.26, fusion gamma 6960 /s from the fully bound state,
+    /// no allosteric fusion. Nakamura et al. 2015 Table S2 prints the fusion
+    /// rate as 0.696 /ms (U-2026-018); this is the original value.
+    pub fn kochubey_2009_p12_15() -> Self {
+        Self {
+            kon_m3_mol_s: 1.15e5,
+            koff_s: 7900.0,
+            b: 0.26,
+            f: 1.0,
+            l_plus_s: 0.0,
+            fusion_full_s: 6960.0,
+        }
+    }
+
+    /// Fusion rate (1/s) of a sensor with `bound` Ca2+ ions.
+    pub fn fusion_rate_s(&self, bound: usize) -> f64 {
+        self.l_plus_s * self.f.powi(bound as i32)
+            + if bound == SENSOR_STATES - 1 {
+                self.fusion_full_s
+            } else {
+                0.0
+            }
+    }
 }
 
 impl Default for SensorParameters {
@@ -229,6 +260,7 @@ impl Default for SensorParameters {
             b: 0.5,
             f: 31.3,
             l_plus_s: 2e-4,
+            fusion_full_s: 0.0,
         }
     }
 }
@@ -405,6 +437,7 @@ impl TerminalParameters {
             self.bouton_channels,
             self.fixed_binding_ratio,
             self.sensor.l_plus_s,
+            self.sensor.fusion_full_s,
         ];
         if !positive.iter().all(|x| x.is_finite() && *x > 0.0)
             || !nonnegative.iter().all(|x| x.is_finite() && *x >= 0.0)
@@ -569,7 +602,7 @@ impl PresynapticTerminal {
                 x[1],
             ),
             release_rate_s: (0..SENSOR_STATES)
-                .map(|i| s.l_plus_s * s.f.powi(i as i32) * x[2 + i])
+                .map(|i| s.fusion_rate_s(i) * x[2 + i])
                 .sum(),
             released_sites: x[9],
             entered_mol: x[10],
@@ -751,7 +784,7 @@ fn derivative(
         } else {
             0.0
         };
-        let fuse = s.l_plus_s * s.f.powi(k as i32) * occ[k];
+        let fuse = s.fusion_rate_s(k) * occ[k];
         d[2 + k] -= up + down + fuse;
         if k < 5 {
             d[3 + k] += up;

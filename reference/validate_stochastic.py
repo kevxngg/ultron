@@ -85,6 +85,9 @@ def deriv(p, x, v, sampled):
         up = (5 - k) * p['kon'] * cs * occ[k] if k < 5 else 0.0
         down = k * p['koff'] * p['b'] ** (k - 1) * occ[k] if k > 0 else 0.0
         fuse = p['l_plus'] * p['f'] ** k * occ[k]
+        if k == 5:
+            # Optional fusion from the fully bound state (Kochubey 2009); 0 keeps the older studies.
+            fuse += p.get('fusion_full', 0.0) * occ[k]
         d[2 + k] -= up + down + fuse
         if k < 5:
             d[3 + k] += up

@@ -1,6 +1,8 @@
+pub mod active_zone;
 pub mod activity;
 pub mod atom;
 pub mod bioenergetics;
+pub mod calyx;
 pub mod catalog;
 pub mod chemistry;
 pub mod circuit;
@@ -23,9 +25,12 @@ pub mod pump_thermodynamics;
 pub mod quantum;
 pub mod redox_shuttles;
 pub mod regeneration;
+pub mod release_population;
 pub mod screening;
+pub mod series_resistance;
 pub mod shuttle_enzymes;
 pub mod synapse;
+pub mod two_compartment;
 
 pub mod mdh2;
 

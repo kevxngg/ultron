@@ -24,8 +24,33 @@ EPSC evocada (0,623 ms, estudio I) es compatible en sentido débil con la medida
 (0,75 ± 0,09 ms). La fija sobre todo la asincronía de la liberación. La
 amplitud es unas 15 veces menor que la medida, por la baja probabilidad de
 liberación. El estudio H quedó `unverified` porque su control de paso con 200
-semillas no tenía potencia. Siguiente paso: plasticidad derivada del Ca2+, con
-una espiga y una liberación más fieles.
+semillas no tenía potencia. Siguiente paso: corregir, mecanismo por mecanismo,
+la espiga, la entrada de Ca2+, la liberación, los receptores y el Ca2+
+postsináptico ([plan](research/FIDELIDAD_SINAPTICA.md)) antes de la plasticidad.
+Etapa 1 en curso: el estudio J (espiga con conductancias medidas) dio un PA
+3,8 veces más ancho que el medido, con las causas diagnosticadas
+([CALYX_SPIKE.md](CALYX_SPIKE.md)). La ICa con PA impuesto sí coincide con la
+medida.
+Etapa 2 en curso: el estudio L impuso la forma del PA medida y el sensor de
+Kochubey. La Pv sigue baja (0,025 frente a 0,19), porque el Ca²⁺ en el sensor
+llega con pico suficiente (49 µM) pero dura unos 80 µs en lugar de ≈ 320 µs
+([IMPOSED_AP_RELEASE.md](IMPOSED_AP_RELEASE.md)). En paralelo se prepara el
+estudio K: espiga con dos compartimentos y canales de rata en célula entera.
+Su resultado: 719 µs, igual que con un compartimento, porque las cinéticas y
+corrientes de célula entera arrastran errores de pinza
+([TWO_COMPARTMENT_SPIKE.md](TWO_COMPARTMENT_SPIKE.md)).
+v0.28, estudio M ([SPATIAL_RELEASE.md](SPATIAL_RELEASE.md)): la geometría
+medida de canales y sensores cambia la Pv (0,015) pero no la duración. Solo
+la asincronía entre zonas alarga la liberación, y el Ca²⁺ por PA sigue
+≈ 2,5 veces corto.
+v0.28, estudio N ([SERIES_RESISTANCE.md](SERIES_RESISTANCE.md),
+`unverified`): modelar la resistencia en serie de las calibraciones lleva la
+dV/dt a la medida y el semiancho a 489 µs. El TEA delata un reparto Kv3/Kv1
+erróneo.
+Siguiente: (1) Kv3 con cinética de parches y el mismo protocolo de
+calibración en todos los estudios, con TEA como validación registrada;
+(2) corriente unitaria y canales abiertos por PA como fuente del déficit de
+Ca²⁺; (3) solo después, plasticidad desde mecanismos bioquímicos.
 
 ## Estado de v0.26.0
 
@@ -176,11 +201,17 @@ apartado propio.
 3. Ampliar el acoplamiento de `coupled` con termodinámica, volumen y tampones,
    y conectar sus células al motor de circuitos. La conservación, positividad
    y convergencia de la primera versión ya se comprueban; HH fijo sigue como control.
-4. Calcio, receptores y liberación en nanodominio; **plasticidad derivada del
-   calcio** (Graupner-Brunel), no STDP de pares: a calcio extracelular
-   fisiológico los pares aislados no producen plasticidad en CA3–CA1
-   (Inglebert et al. 2020); las ráfagas o una frecuencia mayor la restauran. Conectarla al circuito especificando retardos y eventos simultáneos.
-   Ver [revisión](research/PLASTICIDAD_A_COGNICION.md).
+4. **Fidelidad sináptica antes de la plasticidad** (en curso tras v0.27), en
+   seis etapas con registro previo y validador propio cada una: espiga del
+   cáliz con conductancias medidas, nanodominio y sensor de Kochubey,
+   esquema AMPA original de Postlethwaite, NMDA de Erreger, espina de CA1 y
+   bioquímica CaM→CaMKII/PP1/CaN. La plasticidad debe emerger de esa
+   bioquímica, no de una regla impuesta: Graupner-Brunel queda solo como
+   comparación, porque sus parámetros son ajustados. Prueba reservada: a
+   calcio extracelular fisiológico los pares aislados no producen plasticidad
+   en CA3–CA1 (Inglebert et al. 2020). Ver
+   [diagnóstico y plan](research/FIDELIDAD_SINAPTICA.md) y
+   [revisión](research/PLASTICIDAD_A_COGNICION.md).
 5. Plasticidad corta, homeostasis, glía y compartimentos neuronales.
 6. Tareas de circuitos antes de nombrar las capacidades memoria o atención.
 7. En paralelo, sin depender de lo anterior: validadores de redes de reacción
